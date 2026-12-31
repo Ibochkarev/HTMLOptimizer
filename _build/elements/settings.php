@@ -149,4 +149,42 @@ return [
         'value' => false,
         'area' => 'htmloptimizer_main',
     ],
+
+    'blur_placeholder_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_images',
+    ],
+    'blur_placeholder_size' => [
+        'xtype' => 'numberfield',
+        'value' => 16,
+        'area' => 'htmloptimizer_images',
+    ],
+
+    'content_visibility_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_main',
+    ],
+    'content_visibility_selector' => [
+        'xtype' => 'textfield',
+        'value' => '',
+        'area' => 'htmloptimizer_main',
+    ],
+    'content_visibility_intrinsic_size' => [
+        'xtype' => 'textfield',
+        'value' => '0 500px',
+        'area' => 'htmloptimizer_main',
+    ],
+
+    'speculation_rules_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_main',
+    ],
+    'speculation_rules' => [
+        'xtype' => 'textarea',
+        'value' => '',
+        'area' => 'htmloptimizer_main',
+    ],
 ];

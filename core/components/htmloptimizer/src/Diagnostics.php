@@ -15,7 +15,7 @@ class Diagnostics
     private int $cacheHits = 0;
     private int $cacheMisses = 0;
 
-    /** @var array<string,int> */
+    /** @var array<string,mixed> */
     private array $metrics = [
         'images_found' => 0,
         'dimensions_added' => 0,

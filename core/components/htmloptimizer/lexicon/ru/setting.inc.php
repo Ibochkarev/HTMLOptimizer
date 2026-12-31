@@ -80,3 +80,20 @@ $_lang['setting_htmloptimizer_resource_hints_desc'] = 'JSON-массив объ�
 
 $_lang['setting_htmloptimizer_dynamic_enabled'] = 'Динамическая обработка';
 $_lang['setting_htmloptimizer_dynamic_enabled_desc'] = 'Подключать MutationObserver для обработки динамически добавленных элементов.';
+
+$_lang['setting_htmloptimizer_blur_placeholder_enabled'] = 'Blur Placeholder';
+$_lang['setting_htmloptimizer_blur_placeholder_enabled_desc'] = 'Генерировать маленькое размытое изображение-заглушку (требует GD).';
+$_lang['setting_htmloptimizer_blur_placeholder_size'] = 'Размер Blur Placeholder';
+$_lang['setting_htmloptimizer_blur_placeholder_size_desc'] = 'Размер (px) генерируемой размытой заглушки.';
+
+$_lang['setting_htmloptimizer_content_visibility_enabled'] = 'Content Visibility';
+$_lang['setting_htmloptimizer_content_visibility_enabled_desc'] = 'Генерировать CSS content-visibility для указанных секций.';
+$_lang['setting_htmloptimizer_content_visibility_selector'] = 'Селекторы Content Visibility';
+$_lang['setting_htmloptimizer_content_visibility_selector_desc'] = 'CSS-селекторы секций для content-visibility: auto.';
+$_lang['setting_htmloptimizer_content_visibility_intrinsic_size'] = 'contain-intrinsic-size';
+$_lang['setting_htmloptimizer_content_visibility_intrinsic_size_desc'] = 'Значение contain-intrinsic-size (например: 0 500px).';
+
+$_lang['setting_htmloptimizer_speculation_rules_enabled'] = 'Speculation Rules';
+$_lang['setting_htmloptimizer_speculation_rules_enabled_desc'] = 'Включить модуль Speculation Rules API (только безопасные URL).';
+$_lang['setting_htmloptimizer_speculation_rules'] = 'Speculation Rules (JSON)';
+$_lang['setting_htmloptimizer_speculation_rules_desc'] = 'JSON-правила для <script type="speculationrules">.';

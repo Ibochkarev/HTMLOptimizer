@@ -69,3 +69,20 @@ $_lang['setting_htmloptimizer_resource_hints_desc'] = 'JSON array of objects: re
 
 $_lang['setting_htmloptimizer_dynamic_enabled'] = 'Dynamic processing';
 $_lang['setting_htmloptimizer_dynamic_enabled_desc'] = 'Inject a MutationObserver for dynamically added elements.';
+
+$_lang['setting_htmloptimizer_blur_placeholder_enabled'] = 'Blur Placeholder';
+$_lang['setting_htmloptimizer_blur_placeholder_enabled_desc'] = 'Generate a small blurred image placeholder (requires GD).';
+$_lang['setting_htmloptimizer_blur_placeholder_size'] = 'Blur Placeholder size';
+$_lang['setting_htmloptimizer_blur_placeholder_size_desc'] = 'Size (px) of the generated blurred placeholder.';
+
+$_lang['setting_htmloptimizer_content_visibility_enabled'] = 'Content Visibility';
+$_lang['setting_htmloptimizer_content_visibility_enabled_desc'] = 'Generate content-visibility CSS for specified sections.';
+$_lang['setting_htmloptimizer_content_visibility_selector'] = 'Content Visibility selectors';
+$_lang['setting_htmloptimizer_content_visibility_selector_desc'] = 'CSS selectors for sections to receive content-visibility: auto.';
+$_lang['setting_htmloptimizer_content_visibility_intrinsic_size'] = 'contain-intrinsic-size';
+$_lang['setting_htmloptimizer_content_visibility_intrinsic_size_desc'] = 'Value of contain-intrinsic-size (e.g. 0 500px).';
+
+$_lang['setting_htmloptimizer_speculation_rules_enabled'] = 'Speculation Rules';
+$_lang['setting_htmloptimizer_speculation_rules_enabled_desc'] = 'Enable the Speculation Rules API module (safe URLs only).';
+$_lang['setting_htmloptimizer_speculation_rules'] = 'Speculation Rules (JSON)';
+$_lang['setting_htmloptimizer_speculation_rules_desc'] = 'JSON rules for <script type="speculationrules">.';

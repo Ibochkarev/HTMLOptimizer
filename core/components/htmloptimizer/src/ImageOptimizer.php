@@ -137,6 +137,13 @@ class ImageOptimizer
             return;
         }
 
+        $blurEnabled = (bool)$this->getConfig('blur_placeholder_enabled', false);
+        $svgEnabled = (bool)$this->getConfig('placeholder_enabled', false);
+        if ($blurEnabled && !$svgEnabled) {
+            $this->addBlurPlaceholder($img, $id, $src);
+            return;
+        }
+
         // Skip custom loaders and responsive/art-directed sources.
         if ($this->parser->hasAttribute($img, 'data-src')
             || $this->parser->getAttribute($img, 'srcset') !== ''
@@ -223,6 +230,42 @@ class ImageOptimizer
         }
     }
 
+    private function addBlurPlaceholder(SimpleHtmlDomInterface $img, string $id, string $src): void
+    {
+        if ($this->parser->hasAttribute($img, 'data-src')
+            || $this->parser->getAttribute($img, 'srcset') !== ''
+            || $this->parser->getAttribute($img, 'sizes') !== ''
+            || $this->parser->hasAttribute($img, 'loading')
+        ) {
+            return;
+        }
+
+        $parent = $img->parentNode();
+        if ($parent !== null && strtolower($parent->getTag()) === 'picture') {
+            return;
+        }
+
+        $file = $this->dimensions->resolveLocalFile($src);
+        if ($file === null) {
+            return;
+        }
+
+        $size = (int)$this->getConfig('blur_placeholder_size', 16);
+        $blur = PlaceholderGenerator::blurDataUri($file, $size);
+        if ($blur === null) {
+            return;
+        }
+
+        $this->parser->setAttribute($img, 'data-src', $src);
+        $this->parser->setAttribute($img, 'src', $blur);
+        $this->parser->setAttribute($img, 'data-ho-placeholder', '1');
+        $this->parser->setAttribute($img, 'data-ho-blur', '1');
+
+        $this->placeholderNodeIds[$id] = true;
+        $this->placeholderCount++;
+        $this->diagnostics?->increment('placeholders_added');
+    }
+
     private function addLazyLoad(SimpleHtmlDomInterface $img, string $id): void
     {
         if (!isset($this->lazyloadCandidateIds[$id]) || isset($this->excludedNodeIds[$id])) {
@@ -248,7 +291,7 @@ class ImageOptimizer
 
     /**
      * @param string[] $selectors
-     * @return array<int, true>
+     * @return array<string, true>
      */
     private function collectNodeIds(array $selectors): array
     {

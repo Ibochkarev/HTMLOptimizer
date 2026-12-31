@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace HtmlOptimizer;
 
-use MODX\Revolution\modX;
 
 /**
  * Managed Resource Hints generation (no auto-scanning).
@@ -17,10 +16,8 @@ class ResourceHintsHandler
     private array $tags = [];
 
     public function __construct(
-        private modX $modx,
         private HtmlParser $parser,
-        private array $config = [],
-        private ?Diagnostics $diagnostics = null
+        private array $config = []
     ) {
     }
 

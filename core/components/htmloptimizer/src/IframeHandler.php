@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace HtmlOptimizer;
 
-use MODX\Revolution\modX;
 use voku\helper\SimpleHtmlDomInterface;
 
 /**
@@ -13,7 +12,6 @@ use voku\helper\SimpleHtmlDomInterface;
 class IframeHandler
 {
     public function __construct(
-        private modX $modx,
         private HtmlParser $parser,
         private array $config = [],
         private ?Diagnostics $diagnostics = null

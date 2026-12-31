@@ -72,6 +72,13 @@ class HtmlOptimizer
                 'resource_hints_enabled' => $this->getBoolOption('htmloptimizer_resource_hints_enabled', false),
                 'resource_hints' => (string)$this->modx->getOption('htmloptimizer_resource_hints', null, ''),
                 'dynamic_enabled' => $this->getBoolOption('htmloptimizer_dynamic_enabled', false),
+                'blur_placeholder_enabled' => $this->getBoolOption('htmloptimizer_blur_placeholder_enabled', false),
+                'blur_placeholder_size' => (int)$this->modx->getOption('htmloptimizer_blur_placeholder_size', null, 16),
+                'content_visibility_enabled' => $this->getBoolOption('htmloptimizer_content_visibility_enabled', false),
+                'content_visibility_selector' => (string)$this->modx->getOption('htmloptimizer_content_visibility_selector', null, ''),
+                'content_visibility_intrinsic_size' => (string)$this->modx->getOption('htmloptimizer_content_visibility_intrinsic_size', null, '0 500px'),
+                'speculation_rules_enabled' => $this->getBoolOption('htmloptimizer_speculation_rules_enabled', false),
+                'speculation_rules' => (string)$this->modx->getOption('htmloptimizer_speculation_rules', null, ''),
                 'assets_url' => rtrim((string)$this->modx->getOption('assets_url', null, defined('MODX_ASSETS_URL') ? MODX_ASSETS_URL : '/assets/'), '/') . '/',
                 'dry_run' => $this->getBoolOption('htmloptimizer_dry_run', false),
             ];
@@ -80,15 +87,21 @@ class HtmlOptimizer
             $imageOptimizer = new ImageOptimizer($this->modx, $parser, $dimensions, $config, $diagnostics);
             $imageOptimizer->process();
 
-            $iframeHandler = new IframeHandler($this->modx, $parser, $config, $diagnostics);
+            $iframeHandler = new IframeHandler($parser, $config, $diagnostics);
             $iframeHandler->process();
 
-            $mediaHandler = new MediaHandler($this->modx, $parser, $config, $diagnostics);
+            $mediaHandler = new MediaHandler($parser, $config, $diagnostics);
             $mediaHandler->process();
 
-            $resourceHintsHandler = new ResourceHintsHandler($this->modx, $parser, $config, $diagnostics);
+            $resourceHintsHandler = new ResourceHintsHandler($parser, $config);
             $resourceHintsHandler->process();
             $resourceHintTags = $resourceHintsHandler->getTags();
+
+            $contentVisibilityHandler = new ContentVisibilityHandler($parser, $config);
+            $contentVisibilityTag = $contentVisibilityHandler->process();
+
+            $speculationRulesHandler = new SpeculationRulesHandler($parser, $config);
+            $speculationRulesTag = $speculationRulesHandler->process();
 
             if ($config['dry_run']) {
                 if ($diagnosticsEnabled) {
@@ -100,6 +113,12 @@ class HtmlOptimizer
             $result = $parser->save();
             if (!empty($resourceHintTags)) {
                 $result = $this->injectResourceHints($result, $resourceHintTags);
+            }
+            if ($contentVisibilityTag !== null) {
+                $result = $this->injectHeadTag($result, $contentVisibilityTag);
+            }
+            if ($speculationRulesTag !== null) {
+                $result = $this->injectHeadTag($result, $speculationRulesTag);
             }
             if ($imageOptimizer->getPlaceholderCount() > 0) {
                 $result = $this->injectPlaceholderScript($result, $config['assets_url']);
@@ -301,6 +320,14 @@ class HtmlOptimizer
             return (string)preg_replace('#</body>#i', $script . '</body>', $html, 1);
         }
         return $html . $script;
+    }
+
+    private function injectHeadTag(string $html, string $tag): string
+    {
+        if (stripos($html, '</head>') === false) {
+            return $html;
+        }
+        return (string)preg_replace('#</head>#i', $tag . "\n</head>", $html, 1);
     }
 
     private function injectResourceHints(string $html, array $tags): string
