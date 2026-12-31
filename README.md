@@ -126,6 +126,20 @@ All settings live in the `htmloptimizer` namespace with the `htmloptimizer_` pre
 | --- | --- | --- | --- |
 | `htmloptimizer_cache_enabled` | boolean | `true` | Cache image metadata via MODX cache manager. |
 | `htmloptimizer_cache_ttl` | number | `86400` | Cache TTL in seconds. Keys also include file size and `mtime`, so changed files never use stale dimensions. |
+| `htmloptimizer_dry_run` | boolean | `false` | Analyze HTML and collect diagnostics without modifying the final HTML. |
+| `htmloptimizer_diagnostics_enabled` | boolean | `false` | Collect processing metrics (disabled by default). |
+| `htmloptimizer_priority_enabled` | boolean | `false` | Enable image loading priority management. |
+| `htmloptimizer_priority_selector` | text | `''` | CSS selectors for img tags receiving `fetchpriority="high"`. |
+| `htmloptimizer_eager_selector` | text | `''` | CSS selectors for img tags receiving `loading="eager"`. |
+| `htmloptimizer_low_priority_selector` | text | `''` | CSS selectors for img tags receiving `fetchpriority="low"` (explicit only). |
+| `htmloptimizer_iframe_enabled` | boolean | `false` | Enable iframe processing (lazy load + dimension checks). |
+| `htmloptimizer_iframe_lazyload_enabled` | boolean | `true` | Add `loading="lazy"` to eligible iframes. |
+| `htmloptimizer_iframe_lazyload_selector` | text | `iframe` | CSS selectors for iframes to lazy-load. |
+| `htmloptimizer_iframe_lazyload_exclude` | text | `''` | CSS selectors for iframes that must not be deferred. |
+| `htmloptimizer_media_enabled` | boolean | `false` | Enable video width/height and poster checks. |
+| `htmloptimizer_resource_hints_enabled` | boolean | `false` | Enable managed Resource Hints generation. |
+| `htmloptimizer_resource_hints` | textarea | `''` | JSON array of hint objects (rel, href, as, type, crossorigin, media). |
+| `htmloptimizer_dynamic_enabled` | boolean | `false` | Inject a MutationObserver for dynamically added elements. |
 
 ## Native Lazy Load
 
