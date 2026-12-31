@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @var \MODX\Revolution\modX $modx
  * @var array $namespace

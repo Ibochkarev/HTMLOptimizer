@@ -25,11 +25,6 @@ class CacheManager
         $this->ttl = $ttl > 0 ? $ttl : 86400;
     }
 
-    public function isEnabled(): bool
-    {
-        return $this->enabled;
-    }
-
     public function get(string $key): ?array
     {
         if (!$this->enabled) {

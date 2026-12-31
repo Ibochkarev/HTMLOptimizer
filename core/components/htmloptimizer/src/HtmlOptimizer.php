@@ -16,6 +16,8 @@ class HtmlOptimizer
 {
     public const NAMESPACE = 'htmloptimizer';
 
+    private const CONTENT_TYPE_PREFIX_LENGTH = 32;
+
     private bool $debug;
 
     public function __construct(
@@ -173,7 +175,7 @@ class HtmlOptimizer
         if ($trimmed === '') {
             return false;
         }
-        $prefix = substr($trimmed, 0, 32);
+        $prefix = substr($trimmed, 0, self::CONTENT_TYPE_PREFIX_LENGTH);
         foreach (['{', '[', '<?xml', '<rss', '<feed', '<svg'] as $nonHtml) {
             if (str_starts_with($prefix, $nonHtml)) {
                 return false;

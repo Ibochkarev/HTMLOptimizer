@@ -329,7 +329,7 @@ class ImageOptimizer
         return $ratio !== null;
     }
 
-    private function getConfig(string $key, $default = null)
+    private function getConfig(string $key, mixed $default = null): mixed
     {
         return $this->config[$key] ?? $default;
     }
