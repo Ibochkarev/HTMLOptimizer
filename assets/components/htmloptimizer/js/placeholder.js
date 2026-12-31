@@ -1,37 +1,49 @@
 (function () {
     'use strict';
 
-    var selector = 'img[data-src][data-ho-placeholder]';
-    var images = document.querySelectorAll(selector);
-    if (!images.length || !('IntersectionObserver' in window)) {
+    const selector = 'img[data-src][data-ho-placeholder]';
+    const images = document.querySelectorAll(selector);
+    if (!images.length) {
         return;
     }
 
-    var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
+    if (!('IntersectionObserver' in window)) {
+        images.forEach((img) => {
+            const src = img.getAttribute('data-src');
+            if (src) {
+                img.src = src;
+                img.removeAttribute('data-src');
+                img.removeAttribute('data-ho-placeholder');
+            }
+        });
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
             if (!entry.isIntersecting) {
                 return;
             }
-            var img = entry.target;
-            var src = img.getAttribute('data-src');
+            const img = entry.target;
+            const src = img.getAttribute('data-src');
             if (!src) {
                 observer.unobserve(img);
                 return;
             }
 
-            function cleanup() {
+            const cleanup = () => {
                 img.removeEventListener('load', onLoad);
                 img.removeEventListener('error', onError);
-            }
-            function onLoad() {
+            };
+            const onLoad = () => {
                 cleanup();
                 img.removeAttribute('data-src');
                 img.removeAttribute('data-ho-placeholder');
-            }
-            function onError() {
+            };
+            const onError = () => {
                 cleanup();
                 img.setAttribute('data-ho-placeholder-error', '1');
-            }
+            };
 
             img.addEventListener('load', onLoad);
             img.addEventListener('error', onError);
@@ -40,7 +52,7 @@
         });
     }, { rootMargin: '200px 0px', threshold: 0.01 });
 
-    images.forEach(function (img) {
+    images.forEach((img) => {
         observer.observe(img);
     });
 })();
