@@ -1,12 +1,43 @@
-HTML Optimizer
-==============
+# Changelog
 
-1.0.0-pl (2026-12-31)
----------------------
-* Initial release based on modx-pro/ModExtra3.
-* OnWebPagePrerender plugin with early exits and thin bootstrap service registration.
-* Automatic width/height for local raster images with safe URL-to-path resolution.
-* Native Lazy Load with CSS include/exclude selectors.
-* Inline SVG placeholders with IntersectionObserver loader.
-* Image metadata caching via native MODX cache manager.
-* Russian lexicon and system settings.
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0-pl] - 2026-12-31
+
+### Added
+- Package skeleton for MODX 3 based on modx-pro/ModExtra3 (bootstrap, service container, `_build`, en/ru lexicons)
+- Plugin on `OnWebPagePrerender` with early exits and a thin adapter to the `HtmlOptimizer` service
+- System settings: enabled, debug, excluded resources/templates/contexts, image processing toggles, lazy-load include/exclude selectors, placeholder toggle/color, cache enabled/TTL
+- `HtmlOptimizer` service: orchestration, early-exit checks, non-HTML/manager/connector exclusion, error handling with original HTML fallback
+- `HtmlParser` wrapper over voku/simple_html_dom with CSS selectors, attribute access and save-only-if-modified
+- `ImageDimensions` service: safe local URL-to-file resolution, MIME check (Fileinfo + getimagesize), raster formats, srcset/`<picture>` aspect-ratio consistency, directory-traversal and symlink-escape protection
+- `CacheManager` service: native MODX/xPDO cache, TTL, cache keys including path/size/mtime
+- `ImageOptimizer` service: automatic width/height, Native Lazy Load by CSS selectors, SVG placeholders with IntersectionObserver, mutually exclusive modes
+- `PlaceholderGenerator` service: compact inline SVG data URIs with configurable color
+- `assets/components/htmloptimizer/js/placeholder.js`: IntersectionObserver-based source swap with error fallback
+- Russian and English lexicons for settings and areas
+- Packaged documentation: readme.txt, changelog.txt, license.txt
+- Unit tests (PHPUnit): 48 tests covering parser, dimensions, optimizer, lazy load, placeholders, caching, security
+
+### Fixed
+- Stable DOM node identity across `find()` calls via `getNodePath()` (lazy-load/exclusion sets now match correctly)
+- `data-no-optimize` skips all processing; `fetchpriority="high"`/`.no-lazy`/`.hero img` keep dimensions but skip lazy/placeholder
+- Container-level exclude selectors now also exclude descendant images
+- Placeholder dimension writes gated on `dimensions_enabled`
+- Negative (missing/invalid) image results are now cached
+- Boolean system settings parse `"true"`/`"false"` strings correctly
+- Manager/connector detection falls back to request URI when `SCRIPT_FILENAME` is unavailable
+- Case-insensitive `<img` detection in `shouldProcess()`
+- Script-injection guard uses the full component path instead of a bare substring
+- Per-request memoization keyed by file signature (size + mtime)
+- SVG color sanitization prevents injection
+- `var` replaced with `let`/`const` in placeholder.js; fallback when IntersectionObserver is unavailable
+
+### Requirements
+- MODX Revolution 3.x
+- PHP 8.2+
+- PHP extensions: dom, libxml, simplexml, fileinfo
+- Composer dependencies (bundled): voku/simple_html_dom ^5.1, symfony/css-selector ^7.4
