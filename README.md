@@ -2,7 +2,7 @@
 
 [![MODX 3](https://img.shields.io/badge/MODX-3.x-0b5b8a?logo=modx&logoColor=white)](https://modx.com/)
 [![PHP](https://img.shields.io/badge/PHP-%3E%3D8.2-777bb4?logo=php&logoColor=white)](https://www.php.net/)
-[![Version](https://img.shields.io/badge/version-1.1.0--pl-brightgreen)](https://github.com/Ibochkarev/HTMLOptimizer/releases)
+[![Version](https://img.shields.io/badge/version-1.1.1--pl-brightgreen)](https://github.com/Ibochkarev/HTMLOptimizer/releases)
 [![License: GPL--2.0](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](core/components/htmloptimizer/docs/license.txt)
 [![Built with ModExtra3](https://img.shields.io/badge/built%20with-ModExtra3-orange)](https://github.com/modx-pro/ModExtra3)
 [![Core Web Vitals](https://img.shields.io/badge/Core%20Web%20Vitals-CLS%20%2B%20LCP-28a745)](https://web.dev/articles/cls)

@@ -39,8 +39,17 @@ class HtmlOptimizer
                 return $originalHtml;
             }
 
-            $parser = $this->parser ?? new HtmlParser();
-            if (!$parser->load($html)) {
+            $dryRun = $this->getBoolOption('htmloptimizer_dry_run', false);
+
+            $baseParser = $this->parser ?? new HtmlParser();
+            if (!$baseParser->load($html)) {
+                return $originalHtml;
+            }
+
+            // In dry-run mode, process a disposable parser so the caller's DOM
+            // (and its modified flag) stays untouched.
+            $parser = $dryRun ? new HtmlParser() : $baseParser;
+            if ($dryRun && !$parser->load($html)) {
                 return $originalHtml;
             }
 
@@ -49,7 +58,7 @@ class HtmlOptimizer
                 return $originalHtml;
             }
 
-            $diagnosticsEnabled = $this->getBoolOption('htmloptimizer_diagnostics_enabled', false);
+            $diagnosticsEnabled = $this->getBoolOption('htmloptimizer_diagnostics_enabled', false) || $dryRun;
             $diagnostics = new Diagnostics($diagnosticsEnabled);
             $diagnostics->increment('images_found', count($images));
 
@@ -80,7 +89,7 @@ class HtmlOptimizer
                 'speculation_rules_enabled' => $this->getBoolOption('htmloptimizer_speculation_rules_enabled', false),
                 'speculation_rules' => (string)$this->modx->getOption('htmloptimizer_speculation_rules', null, ''),
                 'assets_url' => rtrim((string)$this->modx->getOption('assets_url', null, defined('MODX_ASSETS_URL') ? MODX_ASSETS_URL : '/assets/'), '/') . '/',
-                'dry_run' => $this->getBoolOption('htmloptimizer_dry_run', false),
+                'dry_run' => $dryRun,
             ];
 
             $dimensions = new ImageDimensions($this->modx, null, $diagnostics);
@@ -105,7 +114,10 @@ class HtmlOptimizer
 
             if ($config['dry_run']) {
                 if ($diagnosticsEnabled) {
-                    $this->logError('Dry run metrics: ' . json_encode($diagnostics->finish()));
+                    $this->modx->log(
+                        \MODX\Revolution\modX::LOG_LEVEL_INFO,
+                        '[HtmlOptimizer] Dry run metrics: ' . json_encode($diagnostics->finish())
+                    );
                 }
                 return $originalHtml;
             }
