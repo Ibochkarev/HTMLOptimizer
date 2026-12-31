@@ -1,0 +1,82 @@
+name: Package
+
+on:
+  workflow_call:
+    outputs:
+      signature:
+        description: Package signature, htmloptimizer-X.Y.Z-pl
+        value: ${{ jobs.build.outputs.signature }}
+
+env:
+  MODX_VERSION: 3.2.0-pl
+  MODX_ROOT: /tmp/modx
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build on MODX 3.2.0
+    runs-on: ubuntu-latest
+    outputs:
+      signature: ${{ steps.version.outputs.signature }}
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: modx
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl, dom, fileinfo, gd, libxml, mbstring, pdo_mysql, simplexml, zip
+          coverage: none
+          tools: none
+
+      - id: version
+        run: php _build/ci/version.php >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/modx-${{ env.MODX_VERSION }}.zip
+          key: modx-${{ env.MODX_VERSION }}
+
+      - name: Install MODX
+        run: |
+          _build/ci/modx-download.sh "$MODX_VERSION" "$MODX_ROOT" ~/modx-"$MODX_VERSION".zip
+          _build/ci/modx-setup.sh
+        env:
+          MODX_ROOT: ${{ env.MODX_ROOT }}
+          DB_HOST: 127.0.0.1
+          DB_NAME: modx
+          DB_USER: root
+          DB_PASSWORD: root
+
+      - name: Build the package
+        env:
+          MODX_CORE_PATH: ${{ env.MODX_ROOT }}/core/
+          PKG_DIST: 1
+        run: |
+          php _build/build.php
+          test -f "_packages/${{ steps.version.outputs.signature }}.transport.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: _packages/*.transport.zip
+          if-no-files-found: error
