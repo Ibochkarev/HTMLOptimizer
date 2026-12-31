@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Milestone 1: reliability, dry run, diagnostics, idempotency guards
+- Milestone 2: Priority Loading (priority/eager/low selectors), improved srcset parsing for data URIs
+- Milestone 3: IframeHandler and MediaHandler (independent, opt-in)
+- Milestone 4: ResourceHintsHandler with managed preconnect/dns-prefetch/preload/prefetch
+- Milestone 5: optional MutationObserver module for dynamic content
+- New system settings for all new handlers
+- English lexicon for all settings
+
 ## [1.0.0-pl] - 2026-12-31
 
 ### Added
