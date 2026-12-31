@@ -29,12 +29,16 @@ class ImageOptimizer
     /** @var array<string, true> */
     private array $placeholderNodeIds = [];
 
+    private ?Diagnostics $diagnostics;
+
     public function __construct(
         private modX $modx,
         private HtmlParser $parser,
         private ImageDimensions $dimensions,
-        private array $config = []
+        private array $config = [],
+        ?Diagnostics $diagnostics = null
     ) {
+        $this->diagnostics = $diagnostics;
     }
 
     /**
@@ -61,11 +65,13 @@ class ImageOptimizer
         $id = $this->parser->getNodeKey($img);
 
         if (isset($this->hardSkipNodeIds[$id])) {
+            $this->diagnostics?->recordSkip('hard_skip');
+            $this->diagnostics?->increment('excluded');
             return;
         }
 
         if ($this->getConfig('dimensions_enabled', true)) {
-            $this->addDimensions($img);
+            $this->addDimensions($img, $id);
         }
 
         $placeholderEnabled = (bool)$this->getConfig('placeholder_enabled', false);
@@ -74,6 +80,8 @@ class ImageOptimizer
         }
 
         if (isset($this->excludedNodeIds[$id])) {
+            $this->diagnostics?->recordSkip('excluded_selector');
+            $this->diagnostics?->increment('excluded');
             return;
         }
 
@@ -123,6 +131,11 @@ class ImageOptimizer
             return;
         }
 
+        // Already processed (idempotency).
+        if ($this->parser->hasAttribute($img, 'data-ho-placeholder')) {
+            return;
+        }
+
         // Existing loading attribute means a user-managed loading strategy.
         if ($this->parser->hasAttribute($img, 'loading')) {
             return;
@@ -167,6 +180,7 @@ class ImageOptimizer
 
         $this->placeholderNodeIds[$id] = true;
         $this->placeholderCount++;
+        $this->diagnostics?->increment('placeholders_added');
     }
 
     private function addLazyLoad(SimpleHtmlDomInterface $img, string $id): void
@@ -184,6 +198,7 @@ class ImageOptimizer
         }
 
         $this->parser->setAttribute($img, 'loading', 'lazy');
+        $this->diagnostics?->increment('lazyload_added');
     }
 
     /**
@@ -220,15 +235,21 @@ class ImageOptimizer
         return $ids;
     }
 
-    private function addDimensions(SimpleHtmlDomInterface $img): void
+    private function addDimensions(SimpleHtmlDomInterface $img, string $id): void
     {
         $existingWidth = $this->parser->getAttribute($img, 'width');
         $existingHeight = $this->parser->getAttribute($img, 'height');
         $hasValidWidth = $existingWidth !== '' && ctype_digit($existingWidth) && (int)$existingWidth > 0;
         $hasValidHeight = $existingHeight !== '' && ctype_digit($existingHeight) && (int)$existingHeight > 0;
 
-        // Never overwrite correct dimensions or guess the missing one.
+        if ($hasValidWidth && $hasValidHeight) {
+            $this->diagnostics?->increment('dimensions_existing');
+            return;
+        }
+
+        // Never overwrite a correct dimension or guess the missing one.
         if ($hasValidWidth || $hasValidHeight) {
+            $this->diagnostics?->recordSkip('partial_dimensions');
             return;
         }
 
@@ -249,6 +270,7 @@ class ImageOptimizer
 
         $this->parser->setAttribute($img, 'width', (string)$srcInfo['width']);
         $this->parser->setAttribute($img, 'height', (string)$srcInfo['height']);
+        $this->diagnostics?->increment('dimensions_added');
     }
 
     /**

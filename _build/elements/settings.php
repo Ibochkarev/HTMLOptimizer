@@ -73,4 +73,15 @@ return [
         'value' => 86400,
         'area' => 'htmloptimizer_cache',
     ],
+
+    'dry_run' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_main',
+    ],
+    'diagnostics_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_main',
+    ],
 ];

@@ -36,10 +36,14 @@ class ImageDimensions
 
     private CacheManager $cache;
 
+    private ?Diagnostics $diagnostics;
+
     public function __construct(
         private modX $modx,
-        ?CacheManager $cache = null
+        ?CacheManager $cache = null,
+        ?Diagnostics $diagnostics = null
     ) {
+        $this->diagnostics = $diagnostics;
         $baseUrl = (string)$modx->getOption('base_url', null, '/');
         $this->baseUrl = '/' . trim($baseUrl, '/') . '/';
         if ($this->baseUrl === '//') {
@@ -119,6 +123,8 @@ class ImageDimensions
             return null;
         }
 
+        $this->diagnostics?->fsCall();
+
         return $candidate;
     }
 
@@ -151,12 +157,15 @@ class ImageDimensions
         $cached = $this->cache->get($key);
         if (is_array($cached)) {
             if (!empty($cached['missing'])) {
+                $this->diagnostics?->cacheHit();
                 return $this->memo[$memoKey] = null;
             }
             if (isset($cached['width'], $cached['height'])) {
+                $this->diagnostics?->cacheHit();
                 return $this->memo[$memoKey] = $cached;
             }
         }
+        $this->diagnostics?->cacheMiss();
 
         $result = $this->readFile($file);
         if ($result === null) {

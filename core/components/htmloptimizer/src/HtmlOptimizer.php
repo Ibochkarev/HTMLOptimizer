@@ -32,19 +32,26 @@ class HtmlOptimizer
      */
     public function process(string $html): string
     {
+        $originalHtml = $html;
+
         try {
             if (!$this->shouldProcess($html)) {
-                return $html;
+                return $originalHtml;
             }
 
             $parser = $this->parser ?? new HtmlParser();
             if (!$parser->load($html)) {
-                return $html;
+                return $originalHtml;
             }
 
-            if ($parser->find('img') === []) {
-                return $html;
+            $images = $parser->find('img');
+            if ($images === []) {
+                return $originalHtml;
             }
+
+            $diagnosticsEnabled = $this->getBoolOption('htmloptimizer_diagnostics_enabled', false);
+            $diagnostics = new Diagnostics($diagnosticsEnabled);
+            $diagnostics->increment('images_found', count($images));
 
             $config = [
                 'dimensions_enabled' => $this->getBoolOption('htmloptimizer_dimensions_enabled', true),
@@ -54,20 +61,36 @@ class HtmlOptimizer
                 'placeholder_enabled' => $this->getBoolOption('htmloptimizer_placeholder_enabled', false),
                 'placeholder_color' => (string)$this->modx->getOption('htmloptimizer_placeholder_color', null, '#eeeeee'),
                 'assets_url' => rtrim((string)$this->modx->getOption('assets_url', null, defined('MODX_ASSETS_URL') ? MODX_ASSETS_URL : '/assets/'), '/') . '/',
+                'dry_run' => $this->getBoolOption('htmloptimizer_dry_run', false),
             ];
 
-            $imageOptimizer = new ImageOptimizer($this->modx, $parser, new ImageDimensions($this->modx), $config);
+            $dimensions = new ImageDimensions($this->modx, null, $diagnostics);
+            $imageOptimizer = new ImageOptimizer($this->modx, $parser, $dimensions, $config, $diagnostics);
             $imageOptimizer->process();
 
-            $html = $parser->save();
-            if ($imageOptimizer->getPlaceholderCount() > 0) {
-                $html = $this->injectPlaceholderScript($html, $config['assets_url']);
+            if ($config['dry_run']) {
+                if ($diagnosticsEnabled) {
+                    $this->logError('Dry run metrics: ' . json_encode($diagnostics->finish()));
+                }
+                return $originalHtml;
             }
 
-            return $html;
+            $result = $parser->save();
+            if ($imageOptimizer->getPlaceholderCount() > 0) {
+                $result = $this->injectPlaceholderScript($result, $config['assets_url']);
+            }
+
+            if ($diagnosticsEnabled) {
+                $this->modx->log(
+                    \MODX\Revolution\modX::LOG_LEVEL_INFO,
+                    '[HtmlOptimizer] ' . json_encode($diagnostics->finish())
+                );
+            }
+
+            return $result;
         } catch (\Throwable $e) {
             $this->logError('HTML processing failed: ' . $e->getMessage());
-            return $html;
+            return $originalHtml;
         }
     }
 

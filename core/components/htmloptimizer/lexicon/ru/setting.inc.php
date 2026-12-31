@@ -45,3 +45,9 @@ $_lang['setting_htmloptimizer_cache_enabled_desc'] = 'Кэшировать ра�
 
 $_lang['setting_htmloptimizer_cache_ttl'] = 'Время жизни кэша (секунд)';
 $_lang['setting_htmloptimizer_cache_ttl_desc'] = 'TTL записей кэша метаданных изображений. Ключ кэша дополнительно учитывает размер и время изменения файла.';
+
+$_lang['setting_htmloptimizer_dry_run'] = 'Режим диагностики (Dry Run)';
+$_lang['setting_htmloptimizer_dry_run_desc'] = 'Анализировать HTML и собирать диагностику без изменения итогового HTML.';
+
+$_lang['setting_htmloptimizer_diagnostics_enabled'] = 'Диагностика';
+$_lang['setting_htmloptimizer_diagnostics_enabled_desc'] = 'Собирать метрики обработки. Подробный режим по умолчанию выключен.';

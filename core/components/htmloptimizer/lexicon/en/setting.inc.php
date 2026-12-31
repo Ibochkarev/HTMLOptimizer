@@ -34,3 +34,9 @@ $_lang['setting_htmloptimizer_cache_enabled'] = 'Cache dimensions';
 $_lang['setting_htmloptimizer_cache_enabled_desc'] = 'Cache metadata of local images through the native MODX cache.';
 $_lang['setting_htmloptimizer_cache_ttl'] = 'Cache TTL (seconds)';
 $_lang['setting_htmloptimizer_cache_ttl_desc'] = 'TTL of cached image metadata. The cache key also includes file size and modification time.';
+
+$_lang['setting_htmloptimizer_dry_run'] = 'Dry run (diagnostics)';
+$_lang['setting_htmloptimizer_dry_run_desc'] = 'Analyze HTML and collect diagnostics without modifying the final HTML.';
+
+$_lang['setting_htmloptimizer_diagnostics_enabled'] = 'Diagnostics';
+$_lang['setting_htmloptimizer_diagnostics_enabled_desc'] = 'Collect processing metrics. Detailed mode is disabled by default.';
