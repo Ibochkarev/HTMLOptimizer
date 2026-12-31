@@ -1,11 +1,15 @@
 <?php
 
 if (!defined('MODX_CORE_PATH')) {
-    $path = dirname(__FILE__);
-    while (!file_exists($path . '/core/config/config.inc.php') && (strlen($path) > 1)) {
-        $path = dirname($path);
+    if (getenv('MODX_CORE_PATH')) {
+        define('MODX_CORE_PATH', rtrim(getenv('MODX_CORE_PATH'), '/') . '/');
+    } else {
+        $path = dirname(__FILE__);
+        while (!file_exists($path . '/core/config/config.inc.php') && (strlen($path) > 1)) {
+            $path = dirname($path);
+        }
+        define('MODX_CORE_PATH', $path . '/core/');
     }
-    define('MODX_CORE_PATH', $path . '/core/');
 }
 
 return [
