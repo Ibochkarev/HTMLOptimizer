@@ -1,134 +1,133 @@
 --------------------
 HTML Optimizer
 --------------------
-Версия: 1.0.0-pl
-Для MODX Revolution 3.x (PHP >= 8.2)
-Основа: modx-pro/ModExtra3
+Version: 1.0.0-pl
+For MODX Revolution 3.x (PHP >= 8.2)
+Based on: modx-pro/ModExtra3
 
 --------------------
-1. Назначение
+1. Purpose
 --------------------
-HTML Optimizer автоматически обрабатывает готовый HTML страниц MODX 3
-на событии OnWebPagePrerender перед отправкой посетителю.
+HTML Optimizer automatically processes the finished HTML of MODX 3 pages
+on the OnWebPagePrerender event before it is sent to the visitor.
 
-Основная задача — оптимизация изображений и предотвращение Layout Shift (CLS)
-без изменения шаблонов, чанков и существующей разметки сайта.
-
---------------------
-2. Возможности
---------------------
-* Определение размеров локальных растровых изображений (getimagesize + Fileinfo).
-* Автоматическое добавление атрибутов width и height.
-* Native Lazy Load (loading="lazy") по CSS-селекторам с исключениями.
-* Исключение важных изображений из отложенной загрузки.
-* Лёгкие inline SVG-заглушки с загрузкой оригинала через IntersectionObserver.
-* Кэширование метаданных изображений через штатный кэш MODX.
-* Возможность расширения обработки HTML через CSS-селекторы.
+Its primary goal is image optimization and prevention of Layout Shift (CLS)
+without changing templates, chunks or existing markup.
 
 --------------------
-3. Требования
+2. Features
 --------------------
-* MODX Revolution 3.0 и новее.
-* PHP 8.2 и новее.
-* Расширения PHP: dom, libxml, simplexml, fileinfo.
-* Composer-зависимости (включены в пакет): voku/simple_html_dom ^5.1,
+* Detects dimensions of local raster images (getimagesize() + Fileinfo).
+* Automatically adds width and height attributes.
+* Native Lazy Load (loading="lazy") driven by CSS selectors with exclusions.
+* Excludes important images from deferred loading.
+* Lightweight inline SVG placeholders loaded via IntersectionObserver.
+* Caches image metadata through the native MODX cache manager.
+* Extensible HTML processing via CSS selectors.
+
+--------------------
+3. Requirements
+--------------------
+* MODX Revolution 3.0 or newer.
+* PHP 8.2 or newer.
+* PHP extensions: dom, libxml, simplexml, fileinfo.
+* Composer dependencies (bundled in the package): voku/simple_html_dom ^5.1,
   symfony/css-selector ^7.4.
-* Для SVG-заглушек: браузер с поддержкой IntersectionObserver.
+* For SVG placeholders: a browser with IntersectionObserver support.
 
 --------------------
-4. Установка
+4. Installation
 --------------------
-Установите транспортный пакет htmloptimizer-1.0.0-pl.transport.zip
-через «Пакеты» → «Установить пакет» в менеджере MODX.
+Install the transport package htmloptimizer-1.0.0-pl.transport.zip
+via "Packages" -> "Install Package" in the MODX Manager.
 
-При сборке из исходников:
+Building from source:
   cd Extras/HTMLOptimizer
   php _build/build.php
 
-Пакет создаёт namespace htmloptimizer, категорию HtmlOptimizer, плагин
-HtmlOptimizer (событие OnWebPagePrerender) и системные настройки с префиксом
-htmloptimizer_. Таблицы БД не создаются.
+The package creates the namespace htmloptimizer, the HtmlOptimizer category,
+the HtmlOptimizer plugin (OnWebPagePrerender event) and system settings
+with the htmloptimizer_ prefix. No database tables are created.
 
 --------------------
-5. Системные настройки
+5. System settings
 --------------------
-Основные:
-  htmloptimizer_enabled            — включение дополнения (по умолчанию: да)
-  htmloptimizer_debug              — логирование ошибок (по умолчанию: нет)
-  htmloptimizer_excluded_resources — ID исключённых ресурсов через запятую
-  htmloptimizer_excluded_templates — ID исключённых шаблонов через запятую
-  htmloptimizer_excluded_contexts  — ключи исключённых контекстов через запятую
+Main:
+  htmloptimizer_enabled            - enable the extra (default: yes)
+  htmloptimizer_debug              - error logging (default: no)
+  htmloptimizer_excluded_resources - comma-separated resource IDs to skip
+  htmloptimizer_excluded_templates - comma-separated template IDs to skip
+  htmloptimizer_excluded_contexts  - comma-separated context keys to skip
 
-Изображения:
-  htmloptimizer_images_enabled    — обработка img (по умолчанию: да)
-  htmloptimizer_dimensions_enabled — добавление width/height (по умолчанию: да)
-  htmloptimizer_lazyload_enabled  — Native Lazy Load (по умолчанию: да)
-  htmloptimizer_lazyload_selector — CSS-селекторы img для Lazy Load
-      по умолчанию: .content img, .article-body img, .gallery img
-  htmloptimizer_lazyload_exclude  — CSS-селекторы исключений
-      по умолчанию: .no-lazy, .hero img
-  htmloptimizer_placeholder_enabled — SVG-заглушки (по умолчанию: нет)
-  htmloptimizer_placeholder_color — цвет заглушки (по умолчанию: #eeeeee)
+Images:
+  htmloptimizer_images_enabled     - process img tags (default: yes)
+  htmloptimizer_dimensions_enabled - add width/height (default: yes)
+  htmloptimizer_lazyload_enabled   - Native Lazy Load (default: yes)
+  htmloptimizer_lazyload_selector  - CSS selectors for lazy-loaded img
+      default: .content img, .article-body img, .gallery img
+  htmloptimizer_lazyload_exclude   - CSS selectors to exclude
+      default: .no-lazy, .hero img
+  htmloptimizer_placeholder_enabled - SVG placeholders (default: no)
+  htmloptimizer_placeholder_color  - placeholder color (default: #eeeeee)
 
-Кэш:
-  htmloptimizer_cache_enabled — кэширование метаданных (по умолчанию: да)
-  htmloptimizer_cache_ttl     — TTL кэша в секундах (по умолчанию: 86400)
+Cache:
+  htmloptimizer_cache_enabled - cache image metadata (default: yes)
+  htmloptimizer_cache_ttl     - cache TTL in seconds (default: 86400)
 
 --------------------
 6. Native Lazy Load
 --------------------
-Атрибут loading="lazy" добавляется только к изображениям, подходящим под
-htmloptimizer_lazyload_selector и не попадающим под исключения:
+The loading="lazy" attribute is added only to images matching
+htmloptimizer_lazyload_selector and not matching the exclusions:
   .no-lazy, .hero img, img[data-no-optimize], img[fetchpriority="high"]
-и пользовательский htmloptimizer_lazyload_exclude.
+and the user-defined htmloptimizer_lazyload_exclude.
 
-Существующий атрибут loading никогда не перезаписывается.
-Если селектор включения пуст, Lazy Load не применяется.
-Первый экран не определяется по порядковому номеру изображения,
-fetchpriority="high" не добавляется автоматически.
+An existing loading attribute is never overwritten.
+If the include selector is empty, Lazy Load is not applied.
+The first viewport is not detected by image order, and fetchpriority="high"
+is never added automatically.
 
 --------------------
 7. SVG Placeholder
 --------------------
-При включении htmloptimizer_placeholder_enabled подходящие изображения получают
-в src компактный inline SVG с тем же соотношением сторон, а исходный URL
-сохраняется в data-src.
+When htmloptimizer_placeholder_enabled is on, eligible images receive a
+compact inline SVG with the same aspect ratio in src, while the original
+URL is preserved in data-src.
 
-Подключается единственный файл assets/components/htmloptimizer/js/placeholder.js
-(только если есть хотя бы одно обработанное изображение). Он использует
-IntersectionObserver и подменяет src оригиналом при приближении к viewport.
-При ошибке загрузки заглушка остаётся, элемент получает атрибут
-data-ho-placeholder-error.
+A single file assets/components/htmloptimizer/js/placeholder.js is injected
+(only if at least one image was processed). It uses IntersectionObserver and
+swaps src back to the original when the image approaches the viewport.
+On load failure the placeholder stays and the element receives the
+data-ho-placeholder-error attribute.
 
-Native Lazy Load и SVG Placeholder взаимоисключающи для одного изображения.
-В первой версии заглушки пропускают <picture>, изображения с srcset/sizes,
-с неизвестными размерами, с уже заданным loading или data-src.
-
---------------------
-8. Принцип определения размеров
---------------------
-Обрабатываются только локальные изображения внутри корня сайта.
-URL декодируется, очищается от query/fragment, сопоставляется с base_url
-и проверяется через realpath() на принадлежность разрешённой директории.
-MIME проверяется через Fileinfo, размеры — через getimagesize().
-SVG и внешние URL/CDN пропускаются, сетевые запросы не выполняются.
-
-Если у изображения уже корректно заданы width и height, они не меняются.
-Если задан только один из размеров, второй не угадывается.
-Для srcset и <picture> все кандидаты проверяются на одинаковое
-соотношение сторон; при расхождении размеры не назначаются.
-
-Метаданные (width, height, mime, type) кэшируются в штатном кэше MODX.
-Ключ кэша учитывает путь, размер файла и время изменения (mtime).
+Native Lazy Load and SVG Placeholder are mutually exclusive per image.
+In v1 placeholders skip <picture>, images with srcset/sizes, unknown
+dimensions, images with an existing loading or data-src attribute.
 
 --------------------
-9. Ограничения
+8. Dimensions detection
 --------------------
-* Manager и connector не обрабатываются.
-* Не-HTML ответы (JSON, XML, RSS, бинарные) не обрабатываются.
-* Некорректная или фрагментарная разметка нормализуется HTML-парсером
-  (полные HTML-документы сохраняются без изменения пробелов, комментариев,
-  скриптов и стилей).
-* Внешние изображения и CDN не скачиваются.
-* SVG не измеряются.
-* Per-image заявки в БД не выполняются.
+Only local images inside the site root are processed.
+The URL is decoded, stripped of query/fragment, matched against base_url
+and validated with realpath() for membership in the allowed directory.
+MIME is checked via Fileinfo, dimensions via getimagesize().
+SVG and external/CDN URLs are skipped; no network requests are made.
+
+Existing valid width and height are never overwritten.
+If only one dimension is present, the other is never guessed.
+For srcset and <picture> all candidates are checked for the same aspect
+ratio; on mismatch dimensions are not assigned.
+
+Metadata (width, height, mime, type) is cached in the native MODX cache.
+The cache key accounts for path, file size and modification time (mtime).
+
+--------------------
+9. Limitations
+--------------------
+* Manager and connector requests are not processed.
+* Non-HTML responses (JSON, XML, RSS, binary) are not processed.
+* Malformed or fragmented markup is normalized by the HTML parser
+  (full HTML documents keep their whitespace, comments, scripts and styles).
+* External images and CDN URLs are never downloaded.
+* SVG images are not measured.
+* No per-image database queries are performed.
