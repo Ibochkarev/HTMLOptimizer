@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'ModExtraUserPolicy' => [
-        'description' => 'ModExtra policy description.',
+    'HtmlOptimizerUserPolicy' => [
+        'description' => 'HtmlOptimizer policy description.',
         'data' => [
-            'modextra_save' => true,
+            'htmloptimizer_save' => true,
         ]
     ],
 ];

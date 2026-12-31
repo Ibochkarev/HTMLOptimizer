@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'ModExtra' => [
+    'HtmlOptimizer' => [
         'description' => '',
         'type' => 'file',
         'content' => '',
-        'namespace' => 'modextra',
-        'lexicon' => 'modextra:dashboards',
+        'namespace' => 'htmloptimizer',
+        'lexicon' => 'htmloptimizer:dashboards',
         'size' => 'half',
     ],
 ];

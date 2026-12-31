@@ -12,20 +12,20 @@ if ($transport->xpdo) {
         case xPDOTransport::ACTION_INSTALL:
         case xPDOTransport::ACTION_UPGRADE:
             // Assign policy to template
-            $policy = $modx->getObject(modAccessPolicy::class, array('name' => 'ModExtraUserPolicy'));
+            $policy = $modx->getObject(modAccessPolicy::class, array('name' => 'HtmlOptimizerUserPolicy'));
             if ($policy) {
-                $template = $modx->getObject(modAccessPolicyTemplate::class, ['name' => 'ModExtraUserPolicyTemplate']);
+                $template = $modx->getObject(modAccessPolicyTemplate::class, ['name' => 'HtmlOptimizerUserPolicyTemplate']);
                 if ($template) {
                     $policy->set('template', $template->get('id'));
                     $policy->save();
                 } else {
                     $modx->log(
                         xPDO::LOG_LEVEL_ERROR,
-                        '[ModExtra] Could not find ModExtraUserPolicyTemplate Access Policy Template!'
+                        '[HtmlOptimizer] Could not find HtmlOptimizerUserPolicyTemplate Access Policy Template!'
                     );
                 }
             } else {
-                $modx->log(xPDO::LOG_LEVEL_ERROR, '[ModExtra] Could not find ModExtraUserPolicyTemplate Access Policy!');
+                $modx->log(xPDO::LOG_LEVEL_ERROR, '[HtmlOptimizer] Could not find HtmlOptimizerUserPolicyTemplate Access Policy!');
             }
             break;
     }

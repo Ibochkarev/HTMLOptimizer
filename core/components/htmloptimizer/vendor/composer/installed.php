@@ -1,0 +1,41 @@
+<?php return array(
+    'root' => array(
+        'name' => 'modx-pro/htmloptimizer',
+        'pretty_version' => 'dev-master',
+        'version' => 'dev-master',
+        'reference' => '16f6e358828dc39d2a172cdc0b6fe1eeaea7e7de',
+        'type' => 'library',
+        'install_path' => __DIR__ . '/../../',
+        'aliases' => array(),
+        'dev' => false,
+    ),
+    'versions' => array(
+        'modx-pro/htmloptimizer' => array(
+            'pretty_version' => 'dev-master',
+            'version' => 'dev-master',
+            'reference' => '16f6e358828dc39d2a172cdc0b6fe1eeaea7e7de',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../../',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'symfony/css-selector' => array(
+            'pretty_version' => 'v7.4.28',
+            'version' => '7.4.28.0',
+            'reference' => 'd722b7ce433740fde407ea2fcd6fe8911337ac8a',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../symfony/css-selector',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'voku/simple_html_dom' => array(
+            'pretty_version' => '5.1.10',
+            'version' => '5.1.10.0',
+            'reference' => '81cc9f6d6abe35a376621e3fdabf956fbdfdfc33',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../voku/simple_html_dom',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+    ),
+);

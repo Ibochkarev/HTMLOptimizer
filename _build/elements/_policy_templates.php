@@ -1,11 +1,11 @@
 <?php
 
 return [
-    'ModExtraUserPolicyTemplate' => [
-        'description' => 'ModExtra policy template description.',
+    'HtmlOptimizerUserPolicyTemplate' => [
+        'description' => 'HtmlOptimizer policy template description.',
         'template_group' => 1,
         'permissions' => [
-            'modextra_save' => [],
+            'htmloptimizer_save' => [],
         ]
     ],
 ];

@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'ModExtra' => [
-        'file' => 'modextra',
+    'HtmlOptimizer' => [
+        'file' => 'htmloptimizer',
         'description' => '',
         'events' => [
             'OnManagerPageInit' => [],

@@ -1,0 +1,410 @@
+[PHP Simple HTML Dom - upcoming]
+
+[PHP Simple HTML Dom v5.1.10 - 2026-12-25]
+1: "HtmlDomParser" / "Html5DomParser" -> fix data loss: "</p>" was removed everywhere if the HTML starts with text, e.g. "x<p>y</p>z" was written as "x<p>yz", so "z" became a part of the paragraph
+
+[PHP Simple HTML Dom v5.1.9 - 2026-12-22]
+1: SECURITY: "HtmlDomParser" / "XmlDomParser" -> a text that is set via "plaintext", "nodeValue", "textContent", "data" (of a text node), "val()" (of a textarea) or "replaceTextWithCallback()" is text and no longer markup: "$element->plaintext = '<b>x</b>'" is written as "&lt;b>x&lt;/b>", and entities and percent-encoded characters stay as they are, they were decoded (with "voku/portable-utf8" installed, this also happened to an already escaped text, e.g. to a copied "plaintext"). Use "innerhtml" or "outerhtml" to set HTML; "Html5DomParser" already did this. The text is now stored like the text of a page: the getters return the original text, but XPath does not find it if it has a "&", a "%" or (only in "HtmlDomParser") a tag like "<b>"
+2: "HtmlDomParser" / "XmlDomParser" -> fix data loss: "&" in a "nodeValue" removed the text behind it
+3: "val()" of a textarea and (in XML) "nodeValue", "textContent", etc. no longer return internal placeholders ("SHDOM_AMP")
+4: SECURITY: "HtmlDomParser" / "XmlDomParser" -> a double quote in the value of an attribute can no longer end the attribute: with older libxml versions this happened in links ("href", "src", "action" and "name", also for a page with <a href='x"y'>), and in XML in every attribute. The value is now written in single quotes, or with "&quot;" if it has both types of quotes, like it was already the case for the other attributes
+5: SECURITY: "XmlDomParser" -> a text or an attribute value that is written directly to the DOM node (e.g. "$element->getNode()->textContent = '<b>x</b>'") is no longer decoded in the output. "HtmlDomParser" -> the same for attribute values and for encoded text ("&lt;b>", "%41"); markup in such a text is still markup, because e.g. "voku/html-min" uses this. The same for html(true), innerHtml(true) and xml(true), also of "Html5DomParser"
+6: CI: run the tests for these escapes, texts and values also with "voku/portable-utf8"
+
+[PHP Simple HTML Dom v5.1.8 - 2026-12-22]
+1: SECURITY: with "voku/portable-utf8" installed, "HtmlDomParser" / "XmlDomParser" -> html(), innerHtml(), text(), etc. no longer decode the escapes of JavaScript / JSON ("\u0041" in a script, a text or an attribute came back as "A", also "%u0041" in a text that was set via the DOM node), because the decoded characters could become markup; the output is now the same as without the package ("Html5DomParser" was only affected via "html(true)", "innerHtml(true)" and "text(true)")
+2: "HtmlDomParser" -> with "voku/portable-utf8" installed, "innerhtml" / "outerhtml" accept HTML with such an escape, it was an exception ("Not valid HTML fragment!")
+3: CI: run the tests for these escapes also with "voku/portable-utf8"
+
+[PHP Simple HTML Dom v5.1.7 - 2026-12-22]
+1: "HtmlDomParser" / "XmlDomParser" -> documents with thousands of absolute links are parsed much faster (4,000 links: about 10 ms instead of 500 ms)
+
+[PHP Simple HTML Dom v5.1.6 - 2026-12-22]
+1: "HtmlDomParser" -> fix data loss: a template script with "<% ... %>" of about 7 MB or more was cut together with everything behind it in a copy of a document (new HtmlDomParser($dom->getDocument())) with some libxml versions, and smaller ones were not found via "script" in the copy
+
+[PHP Simple HTML Dom v5.1.5 - 2026-12-22]
+1: SECURITY: "HtmlDomParser" / "Html5DomParser" -> text of the page can no longer be taken for an internal placeholder: with a script whose code was known (a template script with "<% ... %>", with PHP < 8 every script with "<"), a text like "simplevokubroken123" was replaced by this code and came back as live markup
+2: "HtmlDomParser" -> fix data loss: two scripts whose code has the same checksum are no longer mixed up
+3: "HtmlDomParser" -> fix data loss: an internal placeholder replaced the code of a script in elements and copies of a document ("getDocument()", "getNode()"), when the original parser loaded another document or its callback threw an exception
+4: "HtmlDomParser" -> the code of scripts is no longer kept in memory after the document is gone
+5: "HtmlDomParser" / "Html5DomParser" -> "useKeepBrokenHtml()": internal placeholders are no longer visible in the output, e.g. for broken HTML inside of a tag
+6: "HtmlDomParser" -> fix data loss: a script without an end tag that is longer than the limit of libxml (10 MB) was cut
+7: "HtmlDomParser" / "Html5DomParser" -> fix data loss: an end tag like "</script >" is recognized, the elements behind it were part of the script
+
+[PHP Simple HTML Dom v5.1.4 - 2026-12-22]
+1: "HtmlDomParser" -> fix data loss: with PHP < 8, a ">" in an attribute value of a script with "<" in its code (<script data-x="a > b">if (a < b) {}</script>) removed the script and everything after it with libxml >= 2.14, or added "></script>" with older versions; the same for template scripts (type="text/html") with "<% ... %>" on every PHP version
+2: "HtmlDomParser" -> fix data loss: a template script (e.g. type="text/html") of about 1 MB or more resulted in an empty document, and end tags in the code of other scripts of this size (e.g. "</b>" in a string) were removed with older libxml versions
+3: "HtmlDomParser" -> "/>" in an attribute value of a script is no longer taken for the end of the tag, and "</" in such a value is no longer changed to "<\/"
+4: "HtmlDomParser" -> fix data loss: a script that is longer than the limit of libxml (10 MB) was cut, together with everything behind it
+5: "HtmlDomParser" -> when two documents have the same template script with "<% ... %>" (also via "clone") and one parser loads another document, the script of the other document is no longer replaced by an internal placeholder
+
+[PHP Simple HTML Dom v5.1.3 - 2026-12-21]
+1: SECURITY: "Html5DomParser" -> html() / innerHtml() no longer turn escaped text into markup: "&lt;script&gt;" came back as a live "<script>" (also via "&#60;", "&amp;lt;", "&#37;3C" and "<svg><style>&lt;img ...&gt;", also in MathML and in UTF-16 pages); "<" and "&" stay escaped where they would otherwise start a tag or an entity, "a & b" and "&copy;" are still written as characters
+2: "Html5DomParser" -> entities are resolved only once: text() of "&amp;lt;" is "&lt;" instead of "<", and scripts / styles / comments, which have no entities, are no longer decoded
+3: "Html5DomParser" -> no longer throws for valid HTML that XML cannot represent: "--" in comments, control characters (e.g. form feed), invalid characters in tag names, malformed doctypes and more than 256 nested elements; the content is kept, only a malformed doctype is dropped
+4: "Html5DomParser" -> keep "&#13;" and do not add a "xmlns:xlink" declaration to inline SVG
+5: "HtmlDomParser" / "Html5DomParser" -> fix data loss: "<!DOCTYPE" in a script, comment, attribute value or textarea removed everything before it, and text before a real doctype was removed everywhere in the document ("x<!DOCTYPE html>..." removed every "x")
+6: "HtmlDomParser" / "Html5DomParser" -> "<html>", "<head>", "<body>" and their end tags are no longer moved, removed or detected inside of scripts, comments and attribute values
+7: "HtmlDomParser" / "Html5DomParser" -> "<%", "<@", "<+", "<|" and "<&" in text are text again, instead of an element with a generated end tag ("<% ... %>" templates)
+8: getAllAttributes() -> use the full name of namespaced attributes ("xlink:href", "xml:lang"), they were reported as "href" / "lang" and replaced an attribute with that name
+9: "XmlDomParser" -> restore the libxml settings when invalid XML is reported as an exception: internal errors stayed on, and on PHP < 8 the entity loader stayed disabled, so that libxml could not open any file afterwards
+10: "Html5DomParser" -> load pages in a charset that the system can read but not write, e.g. "EUC-KR" on Alpine Linux
+11: "Html5DomParser" -> HTML inside of a "<foreignObject>" that was inserted via "innerhtml" can be found by its tag name
+12: tests: cross-check with the HTML parsing tests of web-platform-tests and the selector tests of symfony/css-selector, see "tests/fixtures/third-party/README.md"
+
+[PHP Simple HTML Dom v5.1.2 - 2026-12-18]
+1: fix: the Composer dist archive no longer ships the "bin/agent-loop" dev wrapper and other dev-only files (".agent-loop", "build", "docs", ".github", "tools", "infection.json5", "renovate.json")
+
+[PHP Simple HTML Dom v5.1.1 - 2026-12-17]
+1: "HtmlDomParser" -> fix libxml2 >= 2.14 (e.g. ubuntu-26.04): remove the internal "<?xml encoding=...?>" UTF-8 hack also when libxml2 parsed it as a bogus comment, so "<!--?xml encoding="UTF-8" ?-->" no longer leaks into html(), find('comment') and node mutations
+2: "HtmlDomParser" -> keep attribute values with a literal double quote valid in html(): libxml2 >= 2.14 serializes them as "&quot;", which the entity decoding turned into broken HTML (data-json="{"key":"value"}"); they are single-quoted again as with older libxml2, and a value with both quote types keeps "&quot;" (this was broken with every libxml2 version)
+3: "HtmlDomParser" -> add the internal UTF-8 hack only for valid UTF-8 input: with libxml2 >= 2.14 it made libxml replace every non-UTF-8 byte with U+FFFD (data loss for e.g. ISO-8859-1 / windows-1252 input, which is decoded correctly again); with older libxml2 the only visible change is that invalid UTF-8 input is decoded consistently as windows-1252 / ISO-8859-1 (the old fallback mis-decoded the first invalid byte)
+4: tests: pin the HTML5 tokenizer results of libxml2 >= 2.14 for malformed tags ('<div">' is an element named 'div"', '<a <a href>' keeps the attribute '<a', as in browsers)
+
+[PHP Simple HTML Dom v5.1.0 - 2026-10-04]
+1: add "Html5DomParser": strict HTML5 parsing on PHP >= 8.4 via "\Dom\HTMLDocument", as its own class next to "HtmlDomParser" and with the same API layout
+2: "Html5DomParser" -> never silently falls back to libxml; use "isHtml5ParserSupported()" before selecting it on older runtimes; HTML-valid / XML-invalid attribute names are bridged through collision-safe placeholders and restored through the public HTML API
+3: "Html5DomParser" -> only reverses output placeholders its backend actually created, preserving literal legacy protection tokens such as "%5B%5B" and "%40"
+4: "HtmlDomParser" -> unchanged behavior; it only gained protected backend / serialization extension points used by Html5DomParser
+5: add "tests/Html5DomParserCompatibilityTest.php": the HtmlDomParser test suite run against Html5DomParser, with every intentional HTML5 difference pinned
+6: add "build/benchmark_html5_parser.php" to compare both parsers using the PR #146 method (interleaved samples, discarded warm-up, median, phase timings, peak memory)
+7: "Html5DomParser" -> preserve HTML5 fragment context for node string mutations such as table rows and select options; unsafe document/template/foreign contexts retain the legacy mutation path
+8: re-check final HTML5 performance on PHP 8.4 / 8.5 after SHD-2 and SHD-3: aggregate factor remains 0.84 vs. HtmlDomParser; document focused bridge / fragment costs in "docs/html5-parser-performance.md"
+
+[PHP Simple HTML Dom v5.0.0 - 2026-04-21]
+1: BREAKING: require PHP >= 7.1.0 and drop PHP 7.0 support
+2: BREAKING / compatibility: nested "find*()" now returns live scoped nodes, so mutating nested results via "delete()" / "remove()" updates the original DOM
+3: add support for "symfony/css-selector": ~8.0
+4: add "findOneOrNull()" + "findMultiOrNull()"
+5: add "remove()" (alias) and update public API docs in "README_API.md"
+6: "SelectorConverter" -> add support for leading combinators (>, +, ~) and text / comment selectors
+7: "HtmlDomParser" -> fix PHP < 8 node serialization, script placeholder handling, plaintext extraction, paragraph wrapper handling, and empty SVG data uris inside style tags
+8: "HtmlDomParser" / "XmlDomParser" -> support "\DOMDocument" input and reject directory paths in "*load*File()"
+9: "SimpleHtmlDom" / "SimpleXmlDom" -> fix "val()" for "<select>", multi-select arrays, and checkbox / radio arrays
+10: "SimpleXmlDom" -> fix "nextNonWhitespaceSibling()" and "parentNode()" edge cases
+11: fix nested XPath scoping, nested delete / serialization, and nested node rename handling
+12: refresh CI / PHPUnit / PHPStan setup and expand regression coverage
+
+[PHP Simple HTML Dom v4.8.10 - 2024-07-03]
+1: fix -> "HtmlDomHelper::mergeHtmlAttributes()" with zero values
+
+[PHP Simple HTML Dom v4.8.9 - 2024-05-25]
+1: add support for "symfony/css-selector": ~7.0
+2: fix -> error in "parent()" if no parent node exists
+3: add "id" to DOM nodes with type string
+4: fix -> cannot assign null to typed string properties on DOMNode-derived objects
+
+[PHP Simple HTML Dom v4.8.8 - 2023-02-12]
+1: replace deprecated string interpolation usage
+
+[PHP Simple HTML Dom v4.8.7 - 2022-12-22]
+1: "XmlDomParser" -> add workaround for DTD-backed XML requests
+
+[PHP Simple HTML Dom v4.8.6 - 2022-06-09]
+1: "AbstractSimpleHtmlDom" -> PHP 8.1 compatibility fixes for typed DOM properties
+2: refresh CI configuration for newer PHP runtimes
+
+[PHP Simple HTML Dom v4.8.5 - 2022-03-13]
+1: "HtmlDomParser" -> add hack for multiple root elements
+
+[PHP Simple HTML Dom v4.8.4 - 2022-03-01]
+1: add "HtmlDomHelper::mergeHtmlAttributes()"
+
+[PHP Simple HTML Dom v4.8.3 - 2022-02-25]
+1: fix issue #81
+2: clean up "normalizeStringForComparison()"
+
+[PHP Simple HTML Dom v4.8.2 - 2022-02-15]
+1: "*NodeBlank" -> fix return type from "findOne()"
+
+[PHP Simple HTML Dom v4.8.1 - 2022-02-15]
+1: "SimpleXmlDomNodeInterface" -> phpdoc fixes only
+
+[PHP Simple HTML Dom v4.8.0 - 2022-01-28]
+1: refactor "findOneOrBlank()" into "findOne()"
+2: "findOne()" will now always return a blank object if no element was found
+
+[PHP Simple HTML Dom v4.7.31 - 2021-12-15]
+1: add "SimpleHtmlDom->delete()"
+2: add "SimpleHtmlDom->getTag()" and "removeAttributes()"
+3: add support for "symfony/css-selector": ~6.0
+
+[PHP Simple HTML Dom v4.7.30 - 2021-11-25]
+1: add "previousNonWhitespaceSibling()"
+2: improve "XmlDomParser" selector handling
+3: phpstan / phpdoc fixes
+
+[PHP Simple HTML Dom v4.7.29 - 2021-03-29]
+1: use GitHub Actions
+2: improve XML parser and memory-test coverage
+
+[PHP Simple HTML Dom v4.7.28 - 2020-11-18]
+1: allow CSS and xPath syntax for "XmlDomParser"
+
+[PHP Simple HTML Dom v4.7.27 - 2020-11-16]
+1: "XmlDomParser" -> add option for "auto-remove-xpath-namespace"
+
+[PHP Simple HTML Dom v4.7.26 - 2020-11-15]
+1: fix "setAttribute()" for e.g. URLs
+2: continue "XmlDomParser" namespace-removal work
+
+[PHP Simple HTML Dom v4.7.25 - 2020-11-01]
+1: add support for PHP 8
+2: update to PHPUnit 9
+
+[PHP Simple HTML Dom v4.7.24 - 2020-08-23]
+1: "SimpleHtmlDom" -> normalize the html after replacing the node
+
+[PHP Simple HTML Dom v4.7.23 - 2020-08-12]
+1: fix invalid html by removing content before "<!doctype.*>" and trying to repair broken html
+
+[PHP Simple HTML Dom v4.7.22 - 2020-08-11]
+1: more fixes for invalid html input handling
+
+[PHP Simple HTML Dom v4.7.21 - 2020-08-11]
+1: fix internal invalid self-closing tags (e.g. <wbr>)
+
+[PHP Simple HTML Dom v4.7.20 - 2020-08-07]
+1: additional fixes for invalid html input
+
+[PHP Simple HTML Dom v4.7.19 - 2020-08-06]
+1: fix invalid html output
+
+[PHP Simple HTML Dom v4.7.18 - 2020-08-05]
+1: add support for different special script-tags
+2: small optimizations and phpstan-related fixes
+
+[PHP Simple HTML Dom v4.7.17 - 2020-04-09]
+1: add missing "count()" support on node interfaces to improve tooling support
+
+[PHP Simple HTML Dom v4.7.16 - 2020-04-05]
+1: add support for "text/x-handlebars-template"
+
+[PHP Simple HTML Dom v4.7.15 - 2020-04-05]
+1: add "HtmlDomParser->overwriteTemplateLogicSyntaxInSpecialScriptTags()"
+
+[PHP Simple HTML Dom v4.7.14 - 2020-04-02]
+1: keep html comments, including comments at the beginning of the html input
+
+[PHP Simple HTML Dom v4.7.13 - 2020-02-17]
+1: "val()" will now support hidden fields
+
+[PHP Simple HTML Dom v4.7.12 - 2020-01-22]
+1: fix bugs reported by phpstan
+2: expand the test suite
+
+[PHP Simple HTML Dom v4.7.11 - 2020-01-10]
+1: fix "save()" so it uses "html()" instead of "innerHtml()"
+
+[PHP Simple HTML Dom v4.7.10 - 2020-01-08]
+1: add support for "symfony/css-selector": ~5.0
+2: phpdoc improvements
+
+[PHP Simple HTML Dom v4.7.9 - 2019-12-08]
+1: fix append / prepend element handling (#40)
+2: phpstan cleanup
+
+[PHP Simple HTML Dom v4.7.8 - 2019-12-03]
+1: add "nextNonWhitespaceSibling()"
+
+[PHP Simple HTML Dom v4.7.7 - 2019-11-09]
+1: improve replacement handling for lower and uppercase values
+
+[PHP Simple HTML Dom v4.7.6 - 2019-10-20]
+1: add more examples
+
+[PHP Simple HTML Dom v4.7.5 - 2019-09-17]
+1: fix "replaceChildWithString()"
+
+[PHP Simple HTML Dom v4.7.4 - 2019-09-17]
+1: "HtmlDomParser" -> fix "createDOMDocument()"
+
+[PHP Simple HTML Dom v4.7.3 - 2019-09-13]
+1: add "isDOMDocumentCreatedWithoutPTagWrapper" and test coverage
+
+[PHP Simple HTML Dom v4.7.2 - 2019-09-13]
+1: merge improvements from "ivopetkov/html5-dom-document-php"
+2: improve DOM length / classList compatibility
+
+[PHP Simple HTML Dom v4.7.1 - 2019-08-30]
+1: fix usage of special JavaScript template tags in the DOM
+
+[PHP Simple HTML Dom v4.7.0 - 2019-08-27]
+1: add "findMultiOrFalse()" + "findOneOrFalse()"
+
+[PHP Simple HTML Dom v4.6.x]
+1: add an XmlDomParser Class + simple tests
+2: add support for text/x-custom-template type
+3: fix -> check result of "html5FallbackForScriptTags()"
+
+
+[PHP Simple HTML Dom v4.5.x]
+1: fix -> return types
+2: add abstract class and interface for "Dom Elements" (SimpleHtmlDom*)
+3: and abstract class and interface for "Dom Nodes" (SimpleHtmlDomNode*)
+4: fix -> errors reported by phpstan (level 7)
+5: fix -> error with Google AMP (<html ⚡>) & Php DomDocument
+
+
+[PHP Simple HTML Dom v4.4.x]
+1: add "findMulti()" method for "SimpleDomParser"
+2: fix -> phpdoc improvements via phpstan
+
+
+[PHP Simple HTML Dom v4.3.x]
+1: add "isRemoved()" method for "SimpleHtmlDom"
+2: fix -> do not remove newlines from the output
+3: fix -> keep HTML closing tags in <script> tags
+
+
+[PHP Simple HTML Dom v4.2.x]
+1: add "val()" method for form elements
+2: add simple access to DOMElement via "SimpleHtmlDom"
+3: fix -> for special script tags with type="text/html"
+
+
+[PHP Simple HTML Dom v4.1.x]
+1: "HtmlDomParser" -> fix clone method for "document"
+2: add "findOne($selector)" === "find($selector, 0)"
+3: update "symfony/css-selector" (optional)
+4: use LIBXML options for every html-loading task
+5: fix -> for vuejs (attributes beginning with "@")
+6: fix -> plaintext output
+7: fix -> document.write issue from DomDocument
+8: fix -> remove (auto-added) head element
+
+
+[PHP Simple HTML Dom v4.0.x]
+1: drop support for PHP < 7.0
+2: use "strict_types"
+3: "Portable UTF-8" is now optional
+
+
+[PHP Simple HTML Dom v3.1.x]
+1: optimize performance (use the "UTF8"-Class only if needed)
+2: fix html-handling of "meta"-tags [tags in the <head>-tag]
+
+
+[PHP Simple HTML Dom v3.0.x]
+1: use output from "SimpleHtmlDomNode" as array instead of string
+
+
+[PHP Simple HTML Dom v2.0.x]
+1: Complete Re-Write (based on https://github.com/dimabdc/PHP-Fast-Simple-HTML-DOM-Parser)
+2: bug-fixing / performance improvements
+
+
+[PHP Simple HTML Dom v1.7.x]
+1: removed old parameter: maxLen / lowercase / stripRN / defaultBRText / defaultSpanText
+2: add good default settings
+3: removed charset-parsing (use UTF-8)
+
+
+[PHP Simple HTML Dom v1.6.x]
+1: fixed code-style
+2: removed debugging
+3: use Composer and PSR-0
+4: added UTF-8 Support (need some testing)
+
+
+[PHP Simple HTML Dom version 1.5 released.]
+1: Memory leak fixed!
+2: Added support for detecting the source html character set.  This is used to convert characters when plaintext is requested.
+3: Other little fixes and features, too numerous to categorize.
+4: add ability to search the "noise" array
+
+
+[PHP Simple HTML DOM Parser v1.11 is released]
+1. Supports xpath generated from Firebug.
+2. New method "dump" of "simple_html_dom_node".
+3. New attribute "xmltext" of "simple_html_dom_node".
+4. remove preg_quote on selector match function: [attribute*=value];
+5. Element "Comment" will treat as children.
+6. Fixed the problem with <pre>.
+7. Fixed bug #2207477 (does not load some pages properly).
+8. Fixed bug #2315853 (Error with character after < sign).
+
+
+[PHP Simple HTML DOM Parser v1.10 is released]
+1. Negative indexes supports of "find" method, thanks for Vadim Voituk.
+2. Constructor with automatically load contents either text or file/url, thanks for Antcs.
+3. Fully supports wildcard in selectors.
+4. Fixed bug of confusing by the < symbol inside the text.
+5. Fixed bug of dash in selectors.
+6. Fixed bug of <nobr>.
+7. Fixed bug #2155883 (Nested List Parses Incorrectly).
+8. Fixed bug #2155113 (error with unclosed html tags).
+
+
+[PHP Simple HTML DOM Parser v1.00 is released]
+1. New method "getAllAttributes" of "simple_html_dom_node".
+2. Fix the bug of selector in some critical conditions.
+3. Fix the bug of striping php tags.
+4. Fix the bug of remove_noise().
+5. Fix the bug of noise in attributes.
+6. Supports full javascript string in selector: $e->find("a[onclick=alert('hello')]").
+7. Change selector "*=" to case-insentive.
+
+
+[PHP Simple HTML DOM Parser v0.99 is released]
+1. Performance turning (boost 10%).
+2. Memory requirement reduce 25%.
+3. Change function name from "file_get_dom()" to "file_get_html()".
+4. Change function name from "str_get_dom()" to "str_get_html()".
+5. Fixed bug #2011286 (Error with unclosed html tags).
+6. Fixed bug #2012551 (Error parsing divs).
+7. Fixed bug #2020924 (Error for missed tag.).
+8. Fixed bug (problem with <body> tag's innertext).
+
+
+[PHP Simple HTML DOM Parser v0.98 is released]
+1. Performance turning (boost 20%).
+2. Supports "multiple class" selector feature: <div class="a b c"></div>.
+3. New "callback function" feature.
+4. New "multiple selectors" feature: $dom->find('p,a,b');
+5. New examples.
+6. Supports extract contents from HTML features:  $dom->plaintext;
+7. Fix the bug of $dom->clear().
+8. Fix the bug of text nodes' innertext.
+9. Fix the bug of comment nodes' innertext.
+10. Fix the bug of decendent selector with optional tags.
+11. Change simple_html_dom_node method name from "text()" to "makeup()".
+
+
+[PHP Simple HTML DOM Parser v0.97 is released]
+1. Important!! file and class name changed (html_dom_parser->simple_html_dom)!
+2. Important!! ($dom->save_file) will not support anymore.
+3. New node type "comment" (eg. $dom->find('comment')).
+4. Add self-closing tags: 'base', 'spacer'.
+5. Fix the bug of outertext (th).
+6. Fix the bug of regular expression escaping chars ($dom->find).
+7. Fix the bug while line-breaker and "\t" in tags.
+8. Remove example "example_customize_parser.php".
+9. New example "simple_html_dom_utility.php".
+
+
+[PHP Simple HTML DOM Parser v0.96 is released]
+1. (Request #1936000) New DOM operations(first_child, last_child, next_sibling, previous_sibling).
+2. New method to remove attribute.
+3. Add the solution while server behind proxy in FAQ (Thanks to Yousuke Shaggy).
+4. Add traverse section in manual.
+5. Now file_get_dom supports full file_get_contents parameters.
+6. Fix the bug of self-closing tags in the end of file.
+7. Fix the bug of blanks in the end of tag.
+8. Add Reference section in manual.
+#. Fix some typo of testcase.
+
+
+[PHP Simple HTML DOM Parser v0.95 is released]
+1. New attribute filters (Thanks to Yousuke Kumakura).
+2. Fix the bug of optional-closing tags.
+3. Fix the bug of parsing the line break next to the tag's name.
+4. Supports tag name with namespace.
+#. Refine structure of testcase.
+
+
+[PHP Simple HTML DOM Parser v0.94 is released]
+1. Stop infinity loop while tthe source content is BAD HTML.
+2. Fix the bug of adding new attributes to self closing tags.
+3. Fix the bug of customize parser without $dom->remove_noise();
+4. Add FAQ section in manual.

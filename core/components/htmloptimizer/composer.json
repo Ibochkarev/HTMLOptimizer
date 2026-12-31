@@ -1,0 +1,26 @@
+{
+    "name": "modx-pro/htmloptimizer",
+    "description": "HTML Optimizer for MODX 3 — automatic image dimensions, native lazy load and SVG placeholders",
+    "type": "library",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.2.0",
+        "ext-dom": "*",
+        "ext-libxml": "*",
+        "ext-simplexml": "*",
+        "ext-fileinfo": "*",
+        "voku/simple_html_dom": "^5.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "HtmlOptimizer\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    }
+}

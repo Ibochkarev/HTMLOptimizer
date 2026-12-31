@@ -1,0 +1,12 @@
+HTML Optimizer
+==============
+
+1.0.0-pl (2026-12-31)
+---------------------
+* Initial release based on modx-pro/ModExtra3.
+* OnWebPagePrerender plugin with early exits and thin bootstrap service registration.
+* Automatic width/height for local raster images with safe URL-to-path resolution.
+* Native Lazy Load with CSS include/exclude selectors.
+* Inline SVG placeholders with IntersectionObserver loader.
+* Image metadata caching via native MODX cache manager.
+* Russian lexicon and system settings.

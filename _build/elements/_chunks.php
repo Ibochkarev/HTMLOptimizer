@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'tpl.ModExtra.item' => [
+    'tpl.HtmlOptimizer.item' => [
         'file' => 'item',
         'description' => '',
     ],

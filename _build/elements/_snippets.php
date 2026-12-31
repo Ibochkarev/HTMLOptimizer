@@ -1,13 +1,13 @@
 <?php
 
 return [
-    'ModExtra' => [
-        'file' => 'modextra',
-        'description' => 'ModExtra snippet to list items',
+    'HtmlOptimizer' => [
+        'file' => 'htmloptimizer',
+        'description' => 'HtmlOptimizer snippet to list items',
         'properties' => [
             'tpl' => [
                 'type' => 'textfield',
-                'value' => 'tpl.ModExtra.item',
+                'value' => 'tpl.HtmlOptimizer.item',
             ],
             'sortby' => [
                 'type' => 'textfield',

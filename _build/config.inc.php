@@ -9,9 +9,9 @@ if (!defined('MODX_CORE_PATH')) {
 }
 
 return [
-    'name' => 'ModExtra',
-    'name_lower' => 'modextra',
-    'version' => '3.0.0',
+    'name' => 'HtmlOptimizer',
+    'name_lower' => 'htmloptimizer',
+    'version' => '1.0.0',
     'release' => 'pl',
     // Install package to site right after build
     'install' => true,

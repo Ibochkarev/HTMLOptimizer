@@ -1,0 +1,169 @@
+<?php
+
+namespace HtmlOptimizer;
+
+use MODX\Revolution\modX;
+
+/**
+ * Main HTML Optimizer service.
+ *
+ * Reads system settings, performs early-exit checks and coordinates
+ * HTML handlers. Registered in the MODX service container by bootstrap.php.
+ */
+class HtmlOptimizer
+{
+    public const NAMESPACE = 'htmloptimizer';
+
+    public modX $modx;
+
+    private bool $debug = false;
+
+    public function __construct(modX $modx)
+    {
+        $this->modx = $modx;
+        $this->debug = (bool)(int)$modx->getOption('htmloptimizer_debug', null, 0);
+    }
+
+    /**
+     * Process finished HTML output. Always returns original HTML on failure.
+     */
+    public function process(string $html): string
+    {
+        try {
+            if (!$this->shouldProcess($html)) {
+                return $html;
+            }
+
+            return $html;
+        } catch (\Throwable $e) {
+            $this->logError('HTML processing failed: ' . $e->getMessage());
+            return $html;
+        }
+    }
+
+    /**
+     * Early-exit checks before creating any DOM.
+     */
+    public function shouldProcess(string $html): bool
+    {
+        if (!$this->getBoolOption('htmloptimizer_enabled', true)) {
+            return false;
+        }
+
+        if ($html === '' || !str_contains($html, '<img')) {
+            return false;
+        }
+
+        if ($this->isManagerOrConnector()) {
+            return false;
+        }
+
+        $contextKey = $this->modx->context instanceof \MODX\Revolution\modContext
+            ? (string)$this->modx->context->get('key')
+            : '';
+        if ($contextKey === 'mgr' || $this->isExcludedList('htmloptimizer_excluded_contexts', $contextKey)) {
+            return false;
+        }
+
+        $resource = $this->modx->resource;
+        if (!is_object($resource) || !method_exists($resource, 'get')) {
+            return false;
+        }
+
+        $resourceId = (string)$resource->get('id');
+        if ($resourceId !== '' && $this->isExcludedList('htmloptimizer_excluded_resources', $resourceId)) {
+            return false;
+        }
+
+        $templateId = (string)$resource->get('template');
+        if ($templateId !== '' && $this->isExcludedList('htmloptimizer_excluded_templates', $templateId)) {
+            return false;
+        }
+
+        if (!$this->isHtmlContentType($resource, $html)) {
+            return false;
+        }
+
+        if (!$this->getBoolOption('htmloptimizer_images_enabled', true)) {
+            return false;
+        }
+
+        return $this->hasActiveHandlers();
+    }
+
+    private function hasActiveHandlers(): bool
+    {
+        return $this->getBoolOption('htmloptimizer_dimensions_enabled', true)
+            || $this->getBoolOption('htmloptimizer_lazyload_enabled', true)
+            || $this->getBoolOption('htmloptimizer_placeholder_enabled', false);
+    }
+
+    private function isManagerOrConnector(): bool
+    {
+        $script = isset($_SERVER['SCRIPT_FILENAME']) ? realpath($_SERVER['SCRIPT_FILENAME']) : false;
+        if ($script === false) {
+            return false;
+        }
+
+        foreach ([MODX_MANAGER_PATH ?? null, MODX_CONNECTORS_PATH ?? null] as $path) {
+            if (!is_string($path) || $path === '') {
+                continue;
+            }
+            $real = realpath($path);
+            if ($real !== false && str_starts_with($script, rtrim($real, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isHtmlContentType($resource, string $html): bool
+    {
+        if (method_exists($resource, 'getOne')) {
+            $contentType = $resource->getOne('ContentType');
+            if (is_object($contentType) && method_exists($contentType, 'get')) {
+                $mime = (string)$contentType->get('mime_type');
+                if ($mime !== '' && !str_contains(strtolower($mime), 'html')) {
+                    return false;
+                }
+            }
+        }
+
+        $trimmed = ltrim($html);
+        if ($trimmed === '') {
+            return false;
+        }
+        $prefix = substr($trimmed, 0, 32);
+        foreach (['{', '[', '<?xml', '<rss', '<feed', '<svg'] as $nonHtml) {
+            if (str_starts_with($prefix, $nonHtml)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isExcludedList(string $key, string $value): bool
+    {
+        $raw = (string)$this->modx->getOption($key, null, '');
+        if (trim($raw) === '') {
+            return false;
+        }
+        $items = array_filter(array_map('trim', explode(',', $raw)), static fn ($item) => $item !== '');
+
+        return in_array($value, $items, true);
+    }
+
+    private function getBoolOption(string $key, bool $default): bool
+    {
+        return (bool)(int)$this->modx->getOption($key, null, $default ? 1 : 0);
+    }
+
+    public function logError(string $message): void
+    {
+        if ($this->debug) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, '[HtmlOptimizer] ' . $message);
+        }
+    }
+}
