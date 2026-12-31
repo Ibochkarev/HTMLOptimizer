@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1-pl] - 2026-12-31
+
+### Fixed
+- Dry run diagnostics logging now uses `LOG_LEVEL_INFO` regardless of `debug`
+- Dry run no longer mutates the caller's DOM/parser
+- Dry run forces diagnostics collection
+
+### Changed
+- Version bumped to 1.1.1-pl
+
 ## [1.1.0-pl] - 2026-12-31
 
 ### Added
