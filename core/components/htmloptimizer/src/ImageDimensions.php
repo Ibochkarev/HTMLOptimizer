@@ -62,9 +62,14 @@ class ImageDimensions
         }
         $this->siteHost = strtolower(preg_replace('/:\d+$/', '', $host) ?? '');
 
+        $cacheEnabled = $this->modx->getOption('htmloptimizer_cache_enabled', null, 1);
+        if (is_string($cacheEnabled)) {
+            $normalized = strtolower(trim($cacheEnabled));
+            $cacheEnabled = in_array($normalized, ['1', 'true', 'yes', 'on'], true);
+        }
         $this->cache = $cache ?? new CacheManager(
             $this->modx,
-            (bool)(int)$this->modx->getOption('htmloptimizer_cache_enabled', null, 1),
+            (bool)$cacheEnabled,
             (int)$this->modx->getOption('htmloptimizer_cache_ttl', null, 86400)
         );
     }
@@ -144,12 +149,19 @@ class ImageDimensions
 
         $key = 'dimensions/' . md5($memoKey);
         $cached = $this->cache->get($key);
-        if ($cached !== null && isset($cached['width'], $cached['height'])) {
-            return $this->memo[$memoKey] = $cached;
+        if (is_array($cached)) {
+            if (!empty($cached['missing'])) {
+                return $this->memo[$memoKey] = null;
+            }
+            if (isset($cached['width'], $cached['height'])) {
+                return $this->memo[$memoKey] = $cached;
+            }
         }
 
         $result = $this->readFile($file);
-        if ($result !== null) {
+        if ($result === null) {
+            $this->cache->set($key, ['missing' => true]);
+        } else {
             $this->cache->set($key, $result);
         }
 

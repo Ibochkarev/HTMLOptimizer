@@ -1,0 +1,36 @@
+<?php
+
+$_lang['area_htmloptimizer_main'] = 'Main';
+$_lang['area_htmloptimizer_images'] = 'Images';
+$_lang['area_htmloptimizer_cache'] = 'Cache';
+
+$_lang['setting_htmloptimizer_enabled'] = 'Enable HTML Optimizer';
+$_lang['setting_htmloptimizer_enabled_desc'] = 'Enable or disable HTML processing before the page is sent to the visitor.';
+$_lang['setting_htmloptimizer_debug'] = 'Debug logging';
+$_lang['setting_htmloptimizer_debug_desc'] = 'Log processing errors to the MODX log. Recommended only during development.';
+$_lang['setting_htmloptimizer_excluded_resources'] = 'Excluded resources';
+$_lang['setting_htmloptimizer_excluded_resources_desc'] = 'Comma-separated resource IDs that should not be processed.';
+$_lang['setting_htmloptimizer_excluded_templates'] = 'Excluded templates';
+$_lang['setting_htmloptimizer_excluded_templates_desc'] = 'Comma-separated template IDs whose resources should not be processed.';
+$_lang['setting_htmloptimizer_excluded_contexts'] = 'Excluded contexts';
+$_lang['setting_htmloptimizer_excluded_contexts_desc'] = 'Comma-separated context keys that should not be processed (e.g. mgr, ru).';
+
+$_lang['setting_htmloptimizer_images_enabled'] = 'Image processing';
+$_lang['setting_htmloptimizer_images_enabled_desc'] = 'Enable processing of img tags: dimensions, Lazy Load and SVG placeholders.';
+$_lang['setting_htmloptimizer_dimensions_enabled'] = 'Automatic dimensions';
+$_lang['setting_htmloptimizer_dimensions_enabled_desc'] = 'Add width and height attributes for local images with known dimensions.';
+$_lang['setting_htmloptimizer_lazyload_enabled'] = 'Native Lazy Load';
+$_lang['setting_htmloptimizer_lazyload_enabled_desc'] = 'Add loading="lazy" to images matching the include selector.';
+$_lang['setting_htmloptimizer_lazyload_selector'] = 'Lazy Load include selector';
+$_lang['setting_htmloptimizer_lazyload_selector_desc'] = 'Comma-separated CSS selectors for img tags that should receive loading="lazy". Empty disables Lazy Load.';
+$_lang['setting_htmloptimizer_lazyload_exclude'] = 'Lazy Load exclude selector';
+$_lang['setting_htmloptimizer_lazyload_exclude_desc'] = 'Comma-separated CSS selectors for images that must not be deferred (e.g. .no-lazy, .hero img).';
+$_lang['setting_htmloptimizer_placeholder_enabled'] = 'SVG placeholders';
+$_lang['setting_htmloptimizer_placeholder_enabled_desc'] = 'Replace src with a lightweight inline SVG and load the original via IntersectionObserver. Disables Native Lazy Load for processed images.';
+$_lang['setting_htmloptimizer_placeholder_color'] = 'Placeholder color';
+$_lang['setting_htmloptimizer_placeholder_color_desc'] = 'Fill color of the SVG placeholder in #rrggbb or a CSS color name.';
+
+$_lang['setting_htmloptimizer_cache_enabled'] = 'Cache dimensions';
+$_lang['setting_htmloptimizer_cache_enabled_desc'] = 'Cache metadata of local images through the native MODX cache.';
+$_lang['setting_htmloptimizer_cache_ttl'] = 'Cache TTL (seconds)';
+$_lang['setting_htmloptimizer_cache_ttl_desc'] = 'TTL of cached image metadata. The cache key also includes file size and modification time.';

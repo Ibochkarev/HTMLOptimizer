@@ -196,7 +196,21 @@ class HtmlOptimizer
 
     private function getBoolOption(string $key, bool $default): bool
     {
-        return (bool)(int)$this->modx->getOption($key, null, $default ? 1 : 0);
+        $value = $this->modx->getOption($key, null, $default ? 1 : 0);
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_string($value)) {
+            $normalized = strtolower(trim($value));
+            if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
+                return true;
+            }
+            if (in_array($normalized, ['0', 'false', 'no', 'off', ''], true)) {
+                return false;
+            }
+        }
+
+        return (bool)(int)$value;
     }
 
     public function logError(string $message): void

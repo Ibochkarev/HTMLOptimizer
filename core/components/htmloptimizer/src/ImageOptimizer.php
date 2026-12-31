@@ -89,8 +89,8 @@ class ImageOptimizer
     {
         $configured = trim((string)$this->getConfig('lazyload_exclude', ''));
 
-        // Hard-skip only for explicit opt-out attribute.
-        $this->hardSkipNodeIds = $this->collectNodeIds(['img[data-no-optimize]']);
+        // Hard-skip for explicit opt-out attribute and any img inside such a container.
+        $this->hardSkipNodeIds = $this->collectNodeIds(['img[data-no-optimize]', '[data-no-optimize]']);
 
         // Deferred-loading exclusions: block lazy/placeholder but keep dimensions.
         $deferredSelectors = array_merge(
@@ -134,9 +134,10 @@ class ImageOptimizer
         $existingHeight = $this->parser->getAttribute($img, 'height');
         $dimensionsEnabled = (bool)$this->getConfig('dimensions_enabled', true);
 
-        if ($existingWidth !== '' && ctype_digit($existingWidth) && (int)$existingWidth > 0
-            && $existingHeight !== '' && ctype_digit($existingHeight) && (int)$existingHeight > 0
-        ) {
+        $hasBoth = $existingWidth !== '' && ctype_digit($existingWidth) && (int)$existingWidth > 0
+            && $existingHeight !== '' && ctype_digit($existingHeight) && (int)$existingHeight > 0;
+
+        if ($hasBoth) {
             $width = (int)$existingWidth;
             $height = (int)$existingHeight;
         } elseif ($dimensionsEnabled) {
@@ -146,12 +147,9 @@ class ImageOptimizer
             }
             $width = $info['width'];
             $height = $info['height'];
-            if (!$this->parser->hasAttribute($img, 'width')) {
-                $this->parser->setAttribute($img, 'width', (string)$width);
-            }
-            if (!$this->parser->hasAttribute($img, 'height')) {
-                $this->parser->setAttribute($img, 'height', (string)$height);
-            }
+            // Use intrinsic dimensions consistently (do not mix with a partial user value).
+            $this->parser->setAttribute($img, 'width', (string)$width);
+            $this->parser->setAttribute($img, 'height', (string)$height);
         } else {
             return;
         }
