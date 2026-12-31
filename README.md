@@ -140,6 +140,13 @@ All settings live in the `htmloptimizer` namespace with the `htmloptimizer_` pre
 | `htmloptimizer_resource_hints_enabled` | boolean | `false` | Enable managed Resource Hints generation. |
 | `htmloptimizer_resource_hints` | textarea | `''` | JSON array of hint objects (rel, href, as, type, crossorigin, media). |
 | `htmloptimizer_dynamic_enabled` | boolean | `false` | Inject a MutationObserver for dynamically added elements. |
+| `htmloptimizer_blur_placeholder_enabled` | boolean | `false` | Enable blurred JPEG placeholders instead of (or in addition to) SVG ones. |
+| `htmloptimizer_blur_placeholder_size` | number | `16` | Width of the blurred placeholder thumbnail in pixels. |
+| `htmloptimizer_content_visibility_enabled` | boolean | `false` | Inject `content-visibility: auto` CSS for matched containers. |
+| `htmloptimizer_content_visibility_selector` | text | `''` | CSS selectors for containers receiving `content-visibility`. |
+| `htmloptimizer_content_visibility_intrinsic_size` | text | `0 500px` | Intrinsic size hint for `content-visibility` containers. |
+| `htmloptimizer_speculation_rules_enabled` | boolean | `false` | Inject speculation rules for prefetch/prerender. |
+| `htmloptimizer_speculation_rules` | textarea | `''` | JSON speculation rules object. |
 
 ## Native Lazy Load
 
