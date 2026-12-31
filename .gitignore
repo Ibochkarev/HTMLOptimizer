@@ -3,3 +3,7 @@
 config.core.php
 /vendor
 /composer.lock
+
+# Agent skills tooling
+.agents/
+skills-lock.json
