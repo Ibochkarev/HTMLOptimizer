@@ -18,10 +18,13 @@ class HtmlOptimizer
 
     private bool $debug = false;
 
-    public function __construct(modX $modx)
+    private ?HtmlParser $parser;
+
+    public function __construct(modX $modx, ?HtmlParser $parser = null)
     {
         $this->modx = $modx;
         $this->debug = (bool)(int)$modx->getOption('htmloptimizer_debug', null, 0);
+        $this->parser = $parser;
     }
 
     /**
@@ -34,7 +37,16 @@ class HtmlOptimizer
                 return $html;
             }
 
-            return $html;
+            $parser = $this->parser ?? new HtmlParser();
+            if (!$parser->load($html)) {
+                return $html;
+            }
+
+            if ($parser->find('img') === []) {
+                return $html;
+            }
+
+            return $parser->save();
         } catch (\Throwable $e) {
             $this->logError('HTML processing failed: ' . $e->getMessage());
             return $html;
@@ -105,7 +117,11 @@ class HtmlOptimizer
             return false;
         }
 
-        foreach ([MODX_MANAGER_PATH ?? null, MODX_CONNECTORS_PATH ?? null] as $path) {
+        $paths = [
+            defined('MODX_MANAGER_PATH') ? MODX_MANAGER_PATH : null,
+            defined('MODX_CONNECTORS_PATH') ? MODX_CONNECTORS_PATH : null,
+        ];
+        foreach ($paths as $path) {
             if (!is_string($path) || $path === '') {
                 continue;
             }
