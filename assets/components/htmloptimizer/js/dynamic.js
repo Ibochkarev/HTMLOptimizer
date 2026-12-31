@@ -6,9 +6,11 @@
     function applyLazy(root) {
         if (!root || !root.querySelectorAll) return;
         root.querySelectorAll(lazySelector).forEach((img) => {
-            if (!img.hasAttribute('loading') && !img.hasAttribute('data-no-optimize')) {
-                img.setAttribute('loading', 'lazy');
-            }
+            if (img.hasAttribute('loading') || img.hasAttribute('data-no-optimize')) return;
+            const w = img.getAttribute('width');
+            const h = img.getAttribute('height');
+            if (!w || !h) return;
+            img.setAttribute('loading', 'lazy');
         });
         root.querySelectorAll('iframe').forEach((frame) => {
             if (!frame.hasAttribute('loading') && !frame.hasAttribute('data-no-optimize')) {

@@ -286,6 +286,13 @@ class ImageOptimizer
             return;
         }
 
+        // Avoid lazy-loading images without explicit dimensions (CLS risk).
+        $w = $this->parser->getAttribute($img, 'width');
+        $h = $this->parser->getAttribute($img, 'height');
+        if (!($w !== '' && ctype_digit($w) && (int)$w > 0 && $h !== '' && ctype_digit($h) && (int)$h > 0)) {
+            return;
+        }
+
         $this->parser->setAttribute($img, 'loading', 'lazy');
         $this->diagnostics?->increment('lazyload_added');
     }
