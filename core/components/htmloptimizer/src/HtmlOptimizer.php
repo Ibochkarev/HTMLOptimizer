@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace HtmlOptimizer;
 
 use MODX\Revolution\modX;
@@ -14,17 +16,13 @@ class HtmlOptimizer
 {
     public const NAMESPACE = 'htmloptimizer';
 
-    public modX $modx;
+    private bool $debug;
 
-    private bool $debug = false;
-
-    private ?HtmlParser $parser;
-
-    public function __construct(modX $modx, ?HtmlParser $parser = null)
-    {
-        $this->modx = $modx;
+    public function __construct(
+        private modX $modx,
+        private ?HtmlParser $parser = null
+    ) {
         $this->debug = (bool)(int)$modx->getOption('htmloptimizer_debug', null, 0);
-        $this->parser = $parser;
     }
 
     /**
@@ -80,7 +78,7 @@ class HtmlOptimizer
             return false;
         }
 
-        if ($html === '' || !str_contains($html, '<img')) {
+        if ($html === '' || !preg_match('/<\s*img\b/i', $html)) {
             return false;
         }
 
@@ -130,6 +128,13 @@ class HtmlOptimizer
 
     private function isManagerOrConnector(): bool
     {
+        $requestUri = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI'])
+            ? (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)
+            : '';
+        if ($requestUri !== '' && (str_contains($requestUri, '/manager/') || str_contains($requestUri, '/connectors/'))) {
+            return true;
+        }
+
         $script = isset($_SERVER['SCRIPT_FILENAME']) ? realpath($_SERVER['SCRIPT_FILENAME']) : false;
         if ($script === false) {
             return false;
@@ -203,7 +208,7 @@ class HtmlOptimizer
 
     private function injectPlaceholderScript(string $html, string $assetsUrl): string
     {
-        if (str_contains($html, 'placeholder.js')) {
+        if (str_contains($html, 'components/htmloptimizer/js/placeholder.js')) {
             return $html;
         }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace HtmlOptimizer;
 
 use MODX\Revolution\modX;
@@ -20,8 +22,7 @@ class ImageDimensions
         'image/bmp',
         'image/x-ms-bmp',
         'image/avif',
-        'image/x-icon',
-        'image/vnd.microsoft.icon',
+        // (icon types intentionally excluded: not in the documented supported set)
     ];
 
     /** @var array<string, array|null> Per-request memoization by resolved path. */
@@ -35,11 +36,10 @@ class ImageDimensions
 
     private CacheManager $cache;
 
-    private modX $modx;
-
-    public function __construct(modX $modx, ?CacheManager $cache = null)
-    {
-        $this->modx = $modx;
+    public function __construct(
+        private modX $modx,
+        ?CacheManager $cache = null
+    ) {
         $baseUrl = (string)$modx->getOption('base_url', null, '/');
         $this->baseUrl = '/' . trim($baseUrl, '/') . '/';
         if ($this->baseUrl === '//') {
@@ -63,9 +63,9 @@ class ImageDimensions
         $this->siteHost = strtolower(preg_replace('/:\d+$/', '', $host) ?? '');
 
         $this->cache = $cache ?? new CacheManager(
-            $modx,
-            (bool)(int)$modx->getOption('htmloptimizer_cache_enabled', null, 1),
-            (int)$modx->getOption('htmloptimizer_cache_ttl', null, 86400)
+            $this->modx,
+            (bool)(int)$this->modx->getOption('htmloptimizer_cache_enabled', null, 1),
+            (int)$this->modx->getOption('htmloptimizer_cache_ttl', null, 86400)
         );
     }
 
@@ -127,20 +127,25 @@ class ImageDimensions
             return null;
         }
 
-        if (array_key_exists($file, $this->memo)) {
-            return $this->memo[$file];
-        }
-
         $size = @filesize($file);
         $mtime = @filemtime($file);
         if ($size === false || $mtime === false) {
-            return $this->memo[$file] = null;
+            $memoKey = $file . '|missing';
+            if (array_key_exists($memoKey, $this->memo)) {
+                return $this->memo[$memoKey];
+            }
+            return $this->memo[$memoKey] = null;
         }
 
-        $key = 'dimensions/' . md5($file . '|' . $size . '|' . $mtime);
+        $memoKey = $file . '|' . $size . '|' . $mtime;
+        if (array_key_exists($memoKey, $this->memo)) {
+            return $this->memo[$memoKey];
+        }
+
+        $key = 'dimensions/' . md5($memoKey);
         $cached = $this->cache->get($key);
         if ($cached !== null && isset($cached['width'], $cached['height'])) {
-            return $this->memo[$file] = $cached;
+            return $this->memo[$memoKey] = $cached;
         }
 
         $result = $this->readFile($file);
@@ -148,7 +153,7 @@ class ImageDimensions
             $this->cache->set($key, $result);
         }
 
-        return $this->memo[$file] = $result;
+        return $this->memo[$memoKey] = $result;
     }
 
     /**

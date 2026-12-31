@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace HtmlOptimizer;
 
 use MODX\Revolution\modX;
@@ -10,6 +12,9 @@ use voku\helper\SimpleHtmlDomInterface;
  */
 class ImageOptimizer
 {
+    private const RATIO_TOLERANCE = 0.001;
+    private const RATIO_FLOOR = 0.0001;
+
     private int $placeholderCount = 0;
 
     /** @var array<string, true> Hard-skip: no processing at all (e.g. data-no-optimize). */
@@ -72,7 +77,7 @@ class ImageOptimizer
             return;
         }
 
-        if ($this->getConfig('lazyload_enabled', false)
+        if ($this->getConfig('lazyload_enabled', true)
             && $this->getConfig('lazyload_selector', '') !== ''
             && !isset($this->placeholderNodeIds[$id])
         ) {
@@ -127,12 +132,14 @@ class ImageOptimizer
         $height = 0;
         $existingWidth = $this->parser->getAttribute($img, 'width');
         $existingHeight = $this->parser->getAttribute($img, 'height');
+        $dimensionsEnabled = (bool)$this->getConfig('dimensions_enabled', true);
+
         if ($existingWidth !== '' && ctype_digit($existingWidth) && (int)$existingWidth > 0
             && $existingHeight !== '' && ctype_digit($existingHeight) && (int)$existingHeight > 0
         ) {
             $width = (int)$existingWidth;
             $height = (int)$existingHeight;
-        } else {
+        } elseif ($dimensionsEnabled) {
             $info = $this->dimensions->getDimensions($src);
             if ($info === null) {
                 return;
@@ -145,6 +152,8 @@ class ImageOptimizer
             if (!$this->parser->hasAttribute($img, 'height')) {
                 $this->parser->setAttribute($img, 'height', (string)$height);
             }
+        } else {
+            return;
         }
 
         if ($width <= 0 || $height <= 0) {
@@ -193,7 +202,15 @@ class ImageOptimizer
             }
             try {
                 foreach ($this->parser->find($selector) as $node) {
-                    $ids[$this->parser->getNodeKey($node)] = true;
+                    $tag = strtolower($node->getTag());
+                    if ($tag === 'img') {
+                        $ids[$this->parser->getNodeKey($node)] = true;
+                        continue;
+                    }
+                    // Container selector: exclude every img inside the matched node.
+                    foreach ($node->find('img') as $descendant) {
+                        $ids[$this->parser->getNodeKey($descendant)] = true;
+                    }
                 }
             } catch (\Throwable $e) {
                 if ((bool)(int)$this->modx->getOption('htmloptimizer_debug', null, 0)) {
@@ -203,11 +220,6 @@ class ImageOptimizer
         }
 
         return $ids;
-    }
-
-    private function isExcludedFromDeferredLoading(SimpleHtmlDomInterface $img): bool
-    {
-        return isset($this->excludedNodeIds[$this->parser->getNodeKey($img)]);
     }
 
     private function addDimensions(SimpleHtmlDomInterface $img): void
@@ -311,7 +323,7 @@ class ImageOptimizer
                 $ratio = $current;
                 continue;
             }
-            if (abs($current - $ratio) / max($ratio, 0.0001) > 0.001) {
+            if (abs($current - $ratio) / max($ratio, self::RATIO_FLOOR) > self::RATIO_TOLERANCE) {
                 return false;
             }
         }
