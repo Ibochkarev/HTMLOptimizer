@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Milestone 3: IframeHandler and MediaHandler (independent, opt-in)
 - Milestone 4: ResourceHintsHandler with managed preconnect/dns-prefetch/preload/prefetch
 - Milestone 5: optional MutationObserver module for dynamic content
+- Milestone 6: blur placeholder, content visibility, speculation rules (opt-in)
 - New system settings for all new handlers
 - English lexicon for all settings
 
