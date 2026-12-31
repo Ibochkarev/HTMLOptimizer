@@ -64,5 +64,10 @@ jobs:
           TAG: ${{ github.ref_name }}
           SIGNATURE: ${{ needs.package.outputs.signature }}
         run: |
-          gh release create "$TAG" --verify-tag --title "$TAG" \
-            "_packages/$SIGNATURE.transport.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG"
+            gh release upload "$TAG" "_packages/$SIGNATURE.transport.zip" --clobber
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" \
+              "_packages/$SIGNATURE.transport.zip"
+          fi
