@@ -88,7 +88,8 @@ class ImageOptimizer
         }
 
         $placeholderEnabled = (bool)$this->getConfig('placeholder_enabled', false);
-        if ($placeholderEnabled && !isset($this->excludedNodeIds[$id])) {
+        $blurEnabled = (bool)$this->getConfig('blur_placeholder_enabled', false);
+        if (($placeholderEnabled || $blurEnabled) && !isset($this->excludedNodeIds[$id])) {
             $this->addPlaceholder($img, $id);
         }
 

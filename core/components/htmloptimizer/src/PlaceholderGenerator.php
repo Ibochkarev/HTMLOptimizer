@@ -93,8 +93,7 @@ class PlaceholderGenerator
         imagejpeg($thumb, null, 40);
         $jpeg = (string)ob_get_clean();
 
-        imagedestroy($thumb);
-        imagedestroy($source);
+        // imagedestroy() is a no-op since PHP 8.0; omitted for PHP 8.5+ deprecation safety.
 
         if ($jpeg === '') {
             return null;
