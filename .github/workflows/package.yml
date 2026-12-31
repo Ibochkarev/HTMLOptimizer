@@ -73,6 +73,8 @@ jobs:
           PKG_DIST: 1
         run: |
           php _build/build.php
+          mkdir -p _packages
+          cp "${{ env.MODX_ROOT }}/core/packages/${{ steps.version.outputs.signature }}.transport.zip" "_packages/"
           test -f "_packages/${{ steps.version.outputs.signature }}.transport.zip"
 
       - uses: actions/upload-artifact@v4
