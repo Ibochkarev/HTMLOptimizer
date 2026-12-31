@@ -29,6 +29,15 @@ class ImageOptimizer
     /** @var array<string, true> */
     private array $placeholderNodeIds = [];
 
+    /** @var array<string, true> */
+    private array $priorityNodeIds = [];
+
+    /** @var array<string, true> */
+    private array $eagerNodeIds = [];
+
+    /** @var array<string, true> */
+    private array $lowPriorityNodeIds = [];
+
     private ?Diagnostics $diagnostics;
 
     public function __construct(
@@ -74,6 +83,10 @@ class ImageOptimizer
             $this->addDimensions($img, $id);
         }
 
+        if ($this->getConfig('priority_enabled', false)) {
+            $this->applyPriority($img, $id);
+        }
+
         $placeholderEnabled = (bool)$this->getConfig('placeholder_enabled', false);
         if ($placeholderEnabled && !isset($this->excludedNodeIds[$id])) {
             $this->addPlaceholder($img, $id);
@@ -109,6 +122,12 @@ class ImageOptimizer
 
         $include = trim((string)$this->getConfig('lazyload_selector', ''));
         $this->lazyloadCandidateIds = $include === '' ? [] : $this->collectNodeIds(explode(',', $include));
+
+        if ($this->getConfig('priority_enabled', false)) {
+            $this->priorityNodeIds = $this->collectNodeIds(explode(',', (string)$this->getConfig('priority_selector', '')));
+            $this->eagerNodeIds = $this->collectNodeIds(explode(',', (string)$this->getConfig('eager_selector', '')));
+            $this->lowPriorityNodeIds = $this->collectNodeIds(explode(',', (string)$this->getConfig('low_priority_selector', '')));
+        }
     }
 
     private function addPlaceholder(SimpleHtmlDomInterface $img, string $id): void
@@ -183,9 +202,35 @@ class ImageOptimizer
         $this->diagnostics?->increment('placeholders_added');
     }
 
+    private function applyPriority(SimpleHtmlDomInterface $img, string $id): void
+    {
+        $existingFetch = $this->parser->getAttribute($img, 'fetchpriority');
+        $existingLoading = $this->parser->getAttribute($img, 'loading');
+
+        if (isset($this->priorityNodeIds[$id]) && $existingFetch === '') {
+            // Do not combine lazy with high priority.
+            if ($existingLoading !== 'lazy') {
+                $this->parser->setAttribute($img, 'fetchpriority', 'high');
+            }
+        }
+
+        if (isset($this->eagerNodeIds[$id]) && $existingLoading === '') {
+            $this->parser->setAttribute($img, 'loading', 'eager');
+        }
+
+        if (isset($this->lowPriorityNodeIds[$id]) && $existingFetch === '') {
+            $this->parser->setAttribute($img, 'fetchpriority', 'low');
+        }
+    }
+
     private function addLazyLoad(SimpleHtmlDomInterface $img, string $id): void
     {
         if (!isset($this->lazyloadCandidateIds[$id]) || isset($this->excludedNodeIds[$id])) {
+            return;
+        }
+
+        // Never lazy-load high-priority images.
+        if ($this->parser->getAttribute($img, 'fetchpriority') === 'high') {
             return;
         }
 
@@ -317,7 +362,39 @@ class ImageOptimizer
     private function parseSrcsetUrls(string $srcset): array
     {
         $urls = [];
-        foreach (preg_split('/\s*,\s*/', $srcset) ?: [] as $candidate) {
+        $srcset = trim($srcset);
+        if ($srcset === '') {
+            return $urls;
+        }
+
+        // Handle data: URIs, which may contain commas, by rejoining fragments
+        // that belong to an unfinished data: candidate.
+        $fragments = preg_split('/\s*,\s*/', $srcset) ?: [];
+        $candidates = [];
+        $buffer = '';
+        foreach ($fragments as $fragment) {
+            $fragment = trim($fragment);
+            if ($fragment === '') {
+                continue;
+            }
+            if ($buffer !== '') {
+                $buffer .= ', ' . $fragment;
+            } else {
+                $buffer = $fragment;
+            }
+            $isDataUri = str_starts_with(strtolower($buffer), 'data:');
+            $hasDescriptor = (bool)preg_match('/\d+(?:\.\d+)?[wx]\s*$/', $buffer);
+            $bareUrl = !str_contains(trim($buffer), ' ');
+            if (!$isDataUri || $hasDescriptor || $bareUrl) {
+                $candidates[] = $buffer;
+                $buffer = '';
+            }
+        }
+        if ($buffer !== '') {
+            $candidates[] = $buffer;
+        }
+
+        foreach ($candidates as $candidate) {
             $parts = preg_split('/\s+/', trim($candidate));
             if (!empty($parts[0])) {
                 $urls[] = $parts[0];

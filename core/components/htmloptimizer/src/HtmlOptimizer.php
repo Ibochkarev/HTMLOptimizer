@@ -60,6 +60,18 @@ class HtmlOptimizer
                 'lazyload_exclude' => (string)$this->modx->getOption('htmloptimizer_lazyload_exclude', null, ''),
                 'placeholder_enabled' => $this->getBoolOption('htmloptimizer_placeholder_enabled', false),
                 'placeholder_color' => (string)$this->modx->getOption('htmloptimizer_placeholder_color', null, '#eeeeee'),
+                'priority_enabled' => $this->getBoolOption('htmloptimizer_priority_enabled', false),
+                'priority_selector' => (string)$this->modx->getOption('htmloptimizer_priority_selector', null, ''),
+                'eager_selector' => (string)$this->modx->getOption('htmloptimizer_eager_selector', null, ''),
+                'low_priority_selector' => (string)$this->modx->getOption('htmloptimizer_low_priority_selector', null, ''),
+                'iframe_enabled' => $this->getBoolOption('htmloptimizer_iframe_enabled', false),
+                'iframe_lazyload_enabled' => $this->getBoolOption('htmloptimizer_iframe_lazyload_enabled', true),
+                'iframe_lazyload_selector' => (string)$this->modx->getOption('htmloptimizer_iframe_lazyload_selector', null, 'iframe'),
+                'iframe_lazyload_exclude' => (string)$this->modx->getOption('htmloptimizer_iframe_lazyload_exclude', null, ''),
+                'media_enabled' => $this->getBoolOption('htmloptimizer_media_enabled', false),
+                'resource_hints_enabled' => $this->getBoolOption('htmloptimizer_resource_hints_enabled', false),
+                'resource_hints' => (string)$this->modx->getOption('htmloptimizer_resource_hints', null, ''),
+                'dynamic_enabled' => $this->getBoolOption('htmloptimizer_dynamic_enabled', false),
                 'assets_url' => rtrim((string)$this->modx->getOption('assets_url', null, defined('MODX_ASSETS_URL') ? MODX_ASSETS_URL : '/assets/'), '/') . '/',
                 'dry_run' => $this->getBoolOption('htmloptimizer_dry_run', false),
             ];
@@ -67,6 +79,16 @@ class HtmlOptimizer
             $dimensions = new ImageDimensions($this->modx, null, $diagnostics);
             $imageOptimizer = new ImageOptimizer($this->modx, $parser, $dimensions, $config, $diagnostics);
             $imageOptimizer->process();
+
+            $iframeHandler = new IframeHandler($this->modx, $parser, $config, $diagnostics);
+            $iframeHandler->process();
+
+            $mediaHandler = new MediaHandler($this->modx, $parser, $config, $diagnostics);
+            $mediaHandler->process();
+
+            $resourceHintsHandler = new ResourceHintsHandler($this->modx, $parser, $config, $diagnostics);
+            $resourceHintsHandler->process();
+            $resourceHintTags = $resourceHintsHandler->getTags();
 
             if ($config['dry_run']) {
                 if ($diagnosticsEnabled) {
@@ -76,8 +98,14 @@ class HtmlOptimizer
             }
 
             $result = $parser->save();
+            if (!empty($resourceHintTags)) {
+                $result = $this->injectResourceHints($result, $resourceHintTags);
+            }
             if ($imageOptimizer->getPlaceholderCount() > 0) {
                 $result = $this->injectPlaceholderScript($result, $config['assets_url']);
+            }
+            if ($this->getBoolOption('htmloptimizer_dynamic_enabled', false)) {
+                $result = $this->injectDynamicScript($result, $config['assets_url']);
             }
 
             if ($diagnosticsEnabled) {
@@ -261,5 +289,26 @@ class HtmlOptimizer
         }
 
         return $html . $script;
+    }
+
+    private function injectDynamicScript(string $html, string $assetsUrl): string
+    {
+        if (str_contains($html, 'components/htmloptimizer/js/dynamic.js')) {
+            return $html;
+        }
+        $script = '<script src="' . htmlspecialchars($assetsUrl . 'components/htmloptimizer/js/dynamic.js', ENT_QUOTES | ENT_HTML5) . '" defer></script>';
+        if (stripos($html, '</body>') !== false) {
+            return (string)preg_replace('#</body>#i', $script . '</body>', $html, 1);
+        }
+        return $html . $script;
+    }
+
+    private function injectResourceHints(string $html, array $tags): string
+    {
+        if ($tags === [] || stripos($html, '</head>') === false) {
+            return $html;
+        }
+        $injected = implode("\n", $tags);
+        return (string)preg_replace('#</head>#i', $injected . "\n</head>", $html, 1);
     }
 }

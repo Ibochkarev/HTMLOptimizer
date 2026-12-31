@@ -84,4 +84,69 @@ return [
         'value' => false,
         'area' => 'htmloptimizer_main',
     ],
+
+    'priority_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_images',
+    ],
+    'priority_selector' => [
+        'xtype' => 'textfield',
+        'value' => '',
+        'area' => 'htmloptimizer_images',
+    ],
+    'eager_selector' => [
+        'xtype' => 'textfield',
+        'value' => '',
+        'area' => 'htmloptimizer_images',
+    ],
+    'low_priority_selector' => [
+        'xtype' => 'textfield',
+        'value' => '',
+        'area' => 'htmloptimizer_images',
+    ],
+
+    'iframe_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_images',
+    ],
+    'iframe_lazyload_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => true,
+        'area' => 'htmloptimizer_images',
+    ],
+    'iframe_lazyload_selector' => [
+        'xtype' => 'textfield',
+        'value' => 'iframe',
+        'area' => 'htmloptimizer_images',
+    ],
+    'iframe_lazyload_exclude' => [
+        'xtype' => 'textfield',
+        'value' => '',
+        'area' => 'htmloptimizer_images',
+    ],
+
+    'media_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_images',
+    ],
+
+    'resource_hints_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_main',
+    ],
+    'resource_hints' => [
+        'xtype' => 'textarea',
+        'value' => '',
+        'area' => 'htmloptimizer_main',
+    ],
+
+    'dynamic_enabled' => [
+        'xtype' => 'combo-boolean',
+        'value' => false,
+        'area' => 'htmloptimizer_main',
+    ],
 ];

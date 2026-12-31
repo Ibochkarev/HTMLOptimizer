@@ -40,3 +40,32 @@ $_lang['setting_htmloptimizer_dry_run_desc'] = 'Analyze HTML and collect diagnos
 
 $_lang['setting_htmloptimizer_diagnostics_enabled'] = 'Diagnostics';
 $_lang['setting_htmloptimizer_diagnostics_enabled_desc'] = 'Collect processing metrics. Detailed mode is disabled by default.';
+
+$_lang['setting_htmloptimizer_priority_enabled'] = 'Priority Loading';
+$_lang['setting_htmloptimizer_priority_enabled_desc'] = 'Enable image loading priority management.';
+$_lang['setting_htmloptimizer_priority_selector'] = 'High priority selector';
+$_lang['setting_htmloptimizer_priority_selector_desc'] = 'CSS selectors for img tags that receive fetchpriority="high".';
+$_lang['setting_htmloptimizer_eager_selector'] = 'Eager loading selector';
+$_lang['setting_htmloptimizer_eager_selector_desc'] = 'CSS selectors for img tags that receive loading="eager".';
+$_lang['setting_htmloptimizer_low_priority_selector'] = 'Low priority selector';
+$_lang['setting_htmloptimizer_low_priority_selector_desc'] = 'CSS selectors for img tags that receive fetchpriority="low" (explicit only).';
+
+$_lang['setting_htmloptimizer_iframe_enabled'] = 'Iframe processing';
+$_lang['setting_htmloptimizer_iframe_enabled_desc'] = 'Enable iframe processing: Native Lazy Load and dimension checks.';
+$_lang['setting_htmloptimizer_iframe_lazyload_enabled'] = 'Lazy Load for iframes';
+$_lang['setting_htmloptimizer_iframe_lazyload_enabled_desc'] = 'Add loading="lazy" to eligible iframes.';
+$_lang['setting_htmloptimizer_iframe_lazyload_selector'] = 'Iframe Lazy Load include selector';
+$_lang['setting_htmloptimizer_iframe_lazyload_selector_desc'] = 'CSS selectors for iframes to lazy-load.';
+$_lang['setting_htmloptimizer_iframe_lazyload_exclude'] = 'Iframe Lazy Load exclude selector';
+$_lang['setting_htmloptimizer_iframe_lazyload_exclude_desc'] = 'CSS selectors for iframes that must not be deferred.';
+
+$_lang['setting_htmloptimizer_media_enabled'] = 'Media processing';
+$_lang['setting_htmloptimizer_media_enabled_desc'] = 'Enable width/height and poster checks for video.';
+
+$_lang['setting_htmloptimizer_resource_hints_enabled'] = 'Resource Hints';
+$_lang['setting_htmloptimizer_resource_hints_enabled_desc'] = 'Enable managed generation of preconnect/dns-prefetch/preload/prefetch.';
+$_lang['setting_htmloptimizer_resource_hints'] = 'Resource Hints (JSON)';
+$_lang['setting_htmloptimizer_resource_hints_desc'] = 'JSON array of objects: rel, href, as, type, crossorigin, etc.';
+
+$_lang['setting_htmloptimizer_dynamic_enabled'] = 'Dynamic processing';
+$_lang['setting_htmloptimizer_dynamic_enabled_desc'] = 'Inject a MutationObserver for dynamically added elements.';

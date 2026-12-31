@@ -51,3 +51,32 @@ $_lang['setting_htmloptimizer_dry_run_desc'] = 'Анализировать HTML 
 
 $_lang['setting_htmloptimizer_diagnostics_enabled'] = 'Диагностика';
 $_lang['setting_htmloptimizer_diagnostics_enabled_desc'] = 'Собирать метрики обработки. Подробный режим по умолчанию выключен.';
+
+$_lang['setting_htmloptimizer_priority_enabled'] = 'Priority Loading';
+$_lang['setting_htmloptimizer_priority_enabled_desc'] = 'Включить управление приоритетами загрузки изображений.';
+$_lang['setting_htmloptimizer_priority_selector'] = 'Селектор высокого приоритета';
+$_lang['setting_htmloptimizer_priority_selector_desc'] = 'CSS-селекторы img, которым добавляется fetchpriority="high".';
+$_lang['setting_htmloptimizer_eager_selector'] = 'Селектор eager-загрузки';
+$_lang['setting_htmloptimizer_eager_selector_desc'] = 'CSS-селекторы img, которым добавляется loading="eager".';
+$_lang['setting_htmloptimizer_low_priority_selector'] = 'Селектор низкого приоритета';
+$_lang['setting_htmloptimizer_low_priority_selector_desc'] = 'CSS-селекторы img, которым добавляется fetchpriority="low" (только явно).';
+
+$_lang['setting_htmloptimizer_iframe_enabled'] = 'Обработка iframe';
+$_lang['setting_htmloptimizer_iframe_enabled_desc'] = 'Включить обработку iframe: Native Lazy Load и проверка размеров.';
+$_lang['setting_htmloptimizer_iframe_lazyload_enabled'] = 'Lazy Load для iframe';
+$_lang['setting_htmloptimizer_iframe_lazyload_enabled_desc'] = 'Добавлять loading="lazy" подходящим iframe.';
+$_lang['setting_htmloptimizer_iframe_lazyload_selector'] = 'Селектор включения Lazy Load iframe';
+$_lang['setting_htmloptimizer_iframe_lazyload_selector_desc'] = 'CSS-селекторы iframe для Lazy Load.';
+$_lang['setting_htmloptimizer_iframe_lazyload_exclude'] = 'Селектор исключений Lazy Load iframe';
+$_lang['setting_htmloptimizer_iframe_lazyload_exclude_desc'] = 'CSS-селекторы iframe, которые нельзя откладывать.';
+
+$_lang['setting_htmloptimizer_media_enabled'] = 'Обработка media';
+$_lang['setting_htmloptimizer_media_enabled_desc'] = 'Включить проверку width/height и poster для video.';
+
+$_lang['setting_htmloptimizer_resource_hints_enabled'] = 'Resource Hints';
+$_lang['setting_htmloptimizer_resource_hints_enabled_desc'] = 'Включить управляемую генерацию preconnect/dns-prefetch/preload/prefetch.';
+$_lang['setting_htmloptimizer_resource_hints'] = 'Resource Hints (JSON)';
+$_lang['setting_htmloptimizer_resource_hints_desc'] = 'JSON-массив объектов: rel, href, as, type, crossorigin и др.';
+
+$_lang['setting_htmloptimizer_dynamic_enabled'] = 'Динамическая обработка';
+$_lang['setting_htmloptimizer_dynamic_enabled_desc'] = 'Подключать MutationObserver для обработки динамически добавленных элементов.';
