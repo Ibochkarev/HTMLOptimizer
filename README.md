@@ -53,6 +53,15 @@ It detects the intrinsic dimensions of local images, adds `width` and `height`, 
 | **Mutually exclusive modes** | An image never gets both `loading="lazy"` and a `data-src` placeholder. |
 | **Native MODX cache** | Caches `width`, `height`, MIME type and image type; cache keys include file path, size and `mtime`. No extra DB tables. |
 | **Safe local path resolution** | `base_url`, relative and absolute same-site URLs, query strings and URL-encoded names are resolved with `realpath()` and checked against the site root. |
+| **Priority loading management** | Optional `fetchpriority` and `loading="eager"` assignment via CSS selectors (`priority_selector`, `eager_selector`, `low_priority_selector`). |
+| **Iframe processing** | Optional lazy load and dimension checks for `<iframe>` elements via configurable selectors. |
+| **Media (video) checks** | Optional width/height and poster checks for `<video>` elements. |
+| **Resource Hints** | Managed generation of `preconnect`, `dns-prefetch`, `preload` and `prefetch` tags from JSON config. |
+| **Dynamic content support** | Optional `MutationObserver` module for elements added after initial render. |
+| **Blur placeholders** | Optional tiny blurred JPEG placeholders via GD, as an alternative to SVG placeholders. |
+| **Content visibility** | Optional injection of `content-visibility: auto` CSS for matched containers. |
+| **Speculation rules** | Optional injection of speculation rules for prefetch/prerender. |
+| **Dry run & diagnostics** | Analyze HTML and collect processing metrics without modifying the final output. |
 
 ## How It Works
 
