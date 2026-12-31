@@ -1,0 +1,213 @@
+<?php
+
+namespace HtmlOptimizer;
+
+use MODX\Revolution\modX;
+use voku\helper\SimpleHtmlDomInterface;
+
+/**
+ * Image handler: dimensions, native lazy load and SVG placeholders.
+ */
+class ImageOptimizer
+{
+    private const BASE_EXCLUDE_SELECTORS = [
+        '.no-lazy',
+        '.hero img',
+        'img[data-no-optimize]',
+        'img[fetchpriority="high"]',
+    ];
+
+    private int $placeholderCount = 0;
+
+    /** @var array<int, true> */
+    private array $excludedNodeIds = [];
+
+    /** @var array<int, true> */
+    private array $criticalNodeIds = [];
+
+    public function __construct(
+        private modX $modx,
+        private HtmlParser $parser,
+        private ImageDimensions $dimensions,
+        private array $config = []
+    ) {
+    }
+
+    /**
+     * Apply enabled handlers to all <img> elements.
+     */
+    public function process(): void
+    {
+        $this->placeholderCount = 0;
+        $this->buildExclusionSets();
+
+        foreach ($this->parser->find('img') as $img) {
+            $this->processImage($img);
+        }
+    }
+
+    public function getPlaceholderCount(): int
+    {
+        return $this->placeholderCount;
+    }
+
+    private function processImage(SimpleHtmlDomInterface $img): void
+    {
+        if (isset($this->criticalNodeIds[spl_object_id($img->getNode())])) {
+            return;
+        }
+
+        if ($this->getConfig('dimensions_enabled', true)) {
+            $this->addDimensions($img);
+        }
+    }
+
+    private function buildExclusionSets(): void
+    {
+        $configured = trim((string)$this->getConfig('lazyload_exclude', ''));
+        $allSelectors = array_merge(
+            self::BASE_EXCLUDE_SELECTORS,
+            $configured !== '' ? array_map('trim', explode(',', $configured)) : []
+        );
+        $this->excludedNodeIds = $this->collectNodeIds($allSelectors);
+        $this->criticalNodeIds = $this->collectNodeIds(['img[data-no-optimize]', 'img[fetchpriority="high"]']);
+    }
+
+    /**
+     * @param string[] $selectors
+     * @return array<int, true>
+     */
+    private function collectNodeIds(array $selectors): array
+    {
+        $ids = [];
+        foreach ($selectors as $selector) {
+            if ($selector === '') {
+                continue;
+            }
+            foreach ($this->parser->find($selector) as $node) {
+                $ids[spl_object_id($node->getNode())] = true;
+            }
+        }
+
+        return $ids;
+    }
+
+    private function isExcludedFromDeferredLoading(SimpleHtmlDomInterface $img): bool
+    {
+        return isset($this->excludedNodeIds[spl_object_id($img->getNode())]);
+    }
+
+    private function addDimensions(SimpleHtmlDomInterface $img): void
+    {
+        $existingWidth = $this->parser->getAttribute($img, 'width');
+        $existingHeight = $this->parser->getAttribute($img, 'height');
+        $hasValidWidth = $existingWidth !== '' && ctype_digit($existingWidth) && (int)$existingWidth > 0;
+        $hasValidHeight = $existingHeight !== '' && ctype_digit($existingHeight) && (int)$existingHeight > 0;
+
+        // Never overwrite correct dimensions or guess the missing one.
+        if ($hasValidWidth || $hasValidHeight) {
+            return;
+        }
+
+        $src = $this->parser->getAttribute($img, 'src');
+        if ($src === '') {
+            return;
+        }
+
+        $srcInfo = $this->dimensions->getDimensions($src);
+        if ($srcInfo === null) {
+            return;
+        }
+
+        $candidates = $this->collectCandidateUrls($img);
+        if ($candidates !== null && !$this->haveConsistentRatio($candidates)) {
+            return;
+        }
+
+        $this->parser->setAttribute($img, 'width', (string)$srcInfo['width']);
+        $this->parser->setAttribute($img, 'height', (string)$srcInfo['height']);
+    }
+
+    /**
+     * Collect all image source candidates, or null when there are none besides src.
+     *
+     * @return string[]|null
+     */
+    private function collectCandidateUrls(SimpleHtmlDomInterface $img): ?array
+    {
+        $srcset = $this->parser->getAttribute($img, 'srcset');
+        $sizes = $this->parser->getAttribute($img, 'sizes');
+        $parent = $img->parentNode();
+        $inPicture = $parent !== null && strtolower($parent->getTag()) === 'picture';
+
+        if ($srcset === '' && $sizes === '' && !$inPicture) {
+            return null;
+        }
+
+        $urls = [];
+        if ($srcset !== '') {
+            $urls = array_merge($urls, $this->parseSrcsetUrls($srcset));
+        }
+
+        if ($inPicture) {
+            foreach ($this->parser->find('source') as $source) {
+                $sourceParent = $source->parentNode();
+                if ($sourceParent !== null && $sourceParent->getNode()->isSameNode($parent->getNode())) {
+                    $urls = array_merge($urls, $this->parseSrcsetUrls($this->parser->getAttribute($source, 'srcset')));
+                }
+            }
+        }
+
+        $src = $this->parser->getAttribute($img, 'src');
+        if ($src !== '') {
+            $urls[] = $src;
+        }
+
+        return array_values(array_unique($urls));
+    }
+
+    /**
+     * @return string[]
+     */
+    private function parseSrcsetUrls(string $srcset): array
+    {
+        $urls = [];
+        foreach (preg_split('/\s*,\s*/', $srcset) ?: [] as $candidate) {
+            $parts = preg_split('/\s+/', trim($candidate));
+            if (!empty($parts[0])) {
+                $urls[] = $parts[0];
+            }
+        }
+
+        return $urls;
+    }
+
+    /**
+     * @param string[] $urls
+     */
+    private function haveConsistentRatio(array $urls): bool
+    {
+        $ratio = null;
+        foreach ($urls as $url) {
+            $info = $this->dimensions->getDimensions($url);
+            if ($info === null || $info['height'] <= 0) {
+                return false;
+            }
+            $current = $info['width'] / $info['height'];
+            if ($ratio === null) {
+                $ratio = $current;
+                continue;
+            }
+            if (abs($current - $ratio) / max($ratio, 0.0001) > 0.001) {
+                return false;
+            }
+        }
+
+        return $ratio !== null;
+    }
+
+    private function getConfig(string $key, $default = null)
+    {
+        return $this->config[$key] ?? $default;
+    }
+}

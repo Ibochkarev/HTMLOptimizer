@@ -46,6 +46,19 @@ class HtmlOptimizer
                 return $html;
             }
 
+            $config = [
+                'dimensions_enabled' => $this->getBoolOption('htmloptimizer_dimensions_enabled', true),
+                'lazyload_enabled' => $this->getBoolOption('htmloptimizer_lazyload_enabled', true),
+                'lazyload_selector' => (string)$this->modx->getOption('htmloptimizer_lazyload_selector', null, ''),
+                'lazyload_exclude' => (string)$this->modx->getOption('htmloptimizer_lazyload_exclude', null, ''),
+                'placeholder_enabled' => $this->getBoolOption('htmloptimizer_placeholder_enabled', false),
+                'placeholder_color' => (string)$this->modx->getOption('htmloptimizer_placeholder_color', null, '#eeeeee'),
+                'assets_url' => rtrim((string)$this->modx->getOption('assets_url', null, defined('MODX_ASSETS_URL') ? MODX_ASSETS_URL : '/assets/'), '/') . '/',
+            ];
+
+            $imageOptimizer = new ImageOptimizer($this->modx, $parser, new ImageDimensions($this->modx), $config);
+            $imageOptimizer->process();
+
             return $parser->save();
         } catch (\Throwable $e) {
             $this->logError('HTML processing failed: ' . $e->getMessage());

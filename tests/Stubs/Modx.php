@@ -13,6 +13,7 @@ namespace MODX\Revolution {
         public $services;
         public array $options = [];
         public array $logs = [];
+        public $cacheManager;
 
         public function __construct()
         {
@@ -47,6 +48,47 @@ namespace MODX\Revolution {
         {
             $this->logs[] = [$level, $message];
         }
+
+        public function getCacheManager()
+        {
+            if ($this->cacheManager === null) {
+                $this->cacheManager = new class {
+                    public array $entries = [];
+                    public int $gets = 0;
+                    public int $sets = 0;
+
+                    public function get($key, $options = [])
+                    {
+                        ++$this->gets;
+                        $partition = $options[\xPDO\xPDO::OPT_CACHE_KEY] ?? 'default';
+                        $entry = $this->entries[$partition][$key] ?? null;
+                        if ($entry === null) {
+                            return false;
+                        }
+                        if ($entry['expires'] > 0 && $entry['expires'] < time()) {
+                            unset($this->entries[$partition][$key]);
+                            return false;
+                        }
+
+                        return $entry['data'];
+                    }
+
+                    public function set($key, &$var, $lifetime = 0, $options = [])
+                    {
+                        ++$this->sets;
+                        $partition = $options[\xPDO\xPDO::OPT_CACHE_KEY] ?? 'default';
+                        $this->entries[$partition][$key] = [
+                            'data' => $var,
+                            'expires' => $lifetime > 0 ? time() + $lifetime : 0,
+                        ];
+
+                        return true;
+                    }
+                };
+            }
+
+            return $this->cacheManager;
+        }
     }
 
     class modContext
@@ -62,5 +104,12 @@ namespace MODX\Revolution {
         {
             return $this->data[$key] ?? null;
         }
+    }
+}
+
+namespace xPDO {
+    class xPDO
+    {
+        public const OPT_CACHE_KEY = 'xPDO_opt_cache_key';
     }
 }
