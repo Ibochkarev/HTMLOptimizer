@@ -59,7 +59,12 @@ class HtmlOptimizer
             $imageOptimizer = new ImageOptimizer($this->modx, $parser, new ImageDimensions($this->modx), $config);
             $imageOptimizer->process();
 
-            return $parser->save();
+            $html = $parser->save();
+            if ($imageOptimizer->getPlaceholderCount() > 0) {
+                $html = $this->injectPlaceholderScript($html, $config['assets_url']);
+            }
+
+            return $html;
         } catch (\Throwable $e) {
             $this->logError('HTML processing failed: ' . $e->getMessage());
             return $html;
@@ -194,5 +199,23 @@ class HtmlOptimizer
         if ($this->debug) {
             $this->modx->log(modX::LOG_LEVEL_ERROR, '[HtmlOptimizer] ' . $message);
         }
+    }
+
+    private function injectPlaceholderScript(string $html, string $assetsUrl): string
+    {
+        if (str_contains($html, 'placeholder.js')) {
+            return $html;
+        }
+
+        $script = '<script src="' . htmlspecialchars($assetsUrl . 'components/htmloptimizer/js/placeholder.js', ENT_QUOTES | ENT_HTML5) . '" defer></script>';
+
+        if (stripos($html, '</body>') !== false) {
+            return (string)preg_replace('#</body>#i', $script . '</body>', $html, 1);
+        }
+        if (stripos($html, '</head>') !== false) {
+            return (string)preg_replace('#</head>#i', $script . '</head>', $html, 1);
+        }
+
+        return $html . $script;
     }
 }

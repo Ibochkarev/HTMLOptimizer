@@ -102,6 +102,17 @@ class HtmlParser
     }
 
     /**
+     * Stable identity key for a node within its DOM document.
+     *
+     * PHP's DOM wrapper allocates a new object for each find() call, so
+     * spl_object_id() is NOT stable across queries. getNodePath() is.
+     */
+    public function getNodeKey(SimpleHtmlDomInterface $node): string
+    {
+        return $node->getNode()->getNodePath();
+    }
+
+    /**
      * Serialize DOM back to HTML only if attributes were changed;
      * otherwise return the untouched original HTML.
      */

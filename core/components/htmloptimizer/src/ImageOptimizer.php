@@ -10,20 +10,19 @@ use voku\helper\SimpleHtmlDomInterface;
  */
 class ImageOptimizer
 {
-    private const BASE_EXCLUDE_SELECTORS = [
-        '.no-lazy',
-        '.hero img',
-        'img[data-no-optimize]',
-        'img[fetchpriority="high"]',
-    ];
-
     private int $placeholderCount = 0;
 
-    /** @var array<int, true> */
+    /** @var array<string, true> Hard-skip: no processing at all (e.g. data-no-optimize). */
+    private array $hardSkipNodeIds = [];
+
+    /** @var array<string, true> Deferred-loading exclusions: no lazy/placeholder, dimensions still apply. */
     private array $excludedNodeIds = [];
 
-    /** @var array<int, true> */
-    private array $criticalNodeIds = [];
+    /** @var array<string, true> */
+    private array $lazyloadCandidateIds = [];
+
+    /** @var array<string, true> */
+    private array $placeholderNodeIds = [];
 
     public function __construct(
         private modX $modx,
@@ -39,6 +38,7 @@ class ImageOptimizer
     public function process(): void
     {
         $this->placeholderCount = 0;
+        $this->placeholderNodeIds = [];
         $this->buildExclusionSets();
 
         foreach ($this->parser->find('img') as $img) {
@@ -53,24 +53,130 @@ class ImageOptimizer
 
     private function processImage(SimpleHtmlDomInterface $img): void
     {
-        if (isset($this->criticalNodeIds[spl_object_id($img->getNode())])) {
+        $id = $this->parser->getNodeKey($img);
+
+        if (isset($this->hardSkipNodeIds[$id])) {
             return;
         }
 
         if ($this->getConfig('dimensions_enabled', true)) {
             $this->addDimensions($img);
         }
+
+        $placeholderEnabled = (bool)$this->getConfig('placeholder_enabled', false);
+        if ($placeholderEnabled && !isset($this->excludedNodeIds[$id])) {
+            $this->addPlaceholder($img, $id);
+        }
+
+        if (isset($this->excludedNodeIds[$id])) {
+            return;
+        }
+
+        if ($this->getConfig('lazyload_enabled', false)
+            && $this->getConfig('lazyload_selector', '') !== ''
+            && !isset($this->placeholderNodeIds[$id])
+        ) {
+            $this->addLazyLoad($img, $id);
+        }
     }
 
     private function buildExclusionSets(): void
     {
         $configured = trim((string)$this->getConfig('lazyload_exclude', ''));
-        $allSelectors = array_merge(
-            self::BASE_EXCLUDE_SELECTORS,
+
+        // Hard-skip only for explicit opt-out attribute.
+        $this->hardSkipNodeIds = $this->collectNodeIds(['img[data-no-optimize]']);
+
+        // Deferred-loading exclusions: block lazy/placeholder but keep dimensions.
+        $deferredSelectors = array_merge(
+            ['.no-lazy', '.hero img', 'img[fetchpriority="high"]'],
             $configured !== '' ? array_map('trim', explode(',', $configured)) : []
         );
-        $this->excludedNodeIds = $this->collectNodeIds($allSelectors);
-        $this->criticalNodeIds = $this->collectNodeIds(['img[data-no-optimize]', 'img[fetchpriority="high"]']);
+        $this->excludedNodeIds = $this->collectNodeIds($deferredSelectors);
+
+        $include = trim((string)$this->getConfig('lazyload_selector', ''));
+        $this->lazyloadCandidateIds = $include === '' ? [] : $this->collectNodeIds(explode(',', $include));
+    }
+
+    private function addPlaceholder(SimpleHtmlDomInterface $img, string $id): void
+    {
+        $src = $this->parser->getAttribute($img, 'src');
+        if ($src === '' || str_starts_with(strtolower($src), 'data:')) {
+            return;
+        }
+
+        // Skip custom loaders and responsive/art-directed sources.
+        if ($this->parser->hasAttribute($img, 'data-src')
+            || $this->parser->getAttribute($img, 'srcset') !== ''
+            || $this->parser->getAttribute($img, 'sizes') !== ''
+        ) {
+            return;
+        }
+
+        $parent = $img->parentNode();
+        if ($parent !== null && strtolower($parent->getTag()) === 'picture') {
+            return;
+        }
+
+        // Existing loading attribute means a user-managed loading strategy.
+        if ($this->parser->hasAttribute($img, 'loading')) {
+            return;
+        }
+
+        $width = 0;
+        $height = 0;
+        $existingWidth = $this->parser->getAttribute($img, 'width');
+        $existingHeight = $this->parser->getAttribute($img, 'height');
+        if ($existingWidth !== '' && ctype_digit($existingWidth) && (int)$existingWidth > 0
+            && $existingHeight !== '' && ctype_digit($existingHeight) && (int)$existingHeight > 0
+        ) {
+            $width = (int)$existingWidth;
+            $height = (int)$existingHeight;
+        } else {
+            $info = $this->dimensions->getDimensions($src);
+            if ($info === null) {
+                return;
+            }
+            $width = $info['width'];
+            $height = $info['height'];
+            if (!$this->parser->hasAttribute($img, 'width')) {
+                $this->parser->setAttribute($img, 'width', (string)$width);
+            }
+            if (!$this->parser->hasAttribute($img, 'height')) {
+                $this->parser->setAttribute($img, 'height', (string)$height);
+            }
+        }
+
+        if ($width <= 0 || $height <= 0) {
+            return;
+        }
+
+        $color = (string)$this->getConfig('placeholder_color', '#eeeeee');
+        $placeholder = PlaceholderGenerator::dataUri($width, $height, $color);
+
+        $this->parser->setAttribute($img, 'data-src', $src);
+        $this->parser->setAttribute($img, 'src', $placeholder);
+        $this->parser->setAttribute($img, 'data-ho-placeholder', '1');
+
+        $this->placeholderNodeIds[$id] = true;
+        $this->placeholderCount++;
+    }
+
+    private function addLazyLoad(SimpleHtmlDomInterface $img, string $id): void
+    {
+        if (!isset($this->lazyloadCandidateIds[$id]) || isset($this->excludedNodeIds[$id])) {
+            return;
+        }
+
+        if ($this->parser->hasAttribute($img, 'loading')) {
+            return;
+        }
+
+        if ($this->parser->getAttribute($img, 'src') === '') {
+            return;
+        }
+
+        $this->parser->setAttribute($img, 'loading', 'lazy');
     }
 
     /**
@@ -81,11 +187,18 @@ class ImageOptimizer
     {
         $ids = [];
         foreach ($selectors as $selector) {
+            $selector = trim($selector);
             if ($selector === '') {
                 continue;
             }
-            foreach ($this->parser->find($selector) as $node) {
-                $ids[spl_object_id($node->getNode())] = true;
+            try {
+                foreach ($this->parser->find($selector) as $node) {
+                    $ids[$this->parser->getNodeKey($node)] = true;
+                }
+            } catch (\Throwable $e) {
+                if ((bool)(int)$this->modx->getOption('htmloptimizer_debug', null, 0)) {
+                    $this->modx->log(\MODX\Revolution\modX::LOG_LEVEL_ERROR, '[HtmlOptimizer] Invalid CSS selector "' . $selector . '": ' . $e->getMessage());
+                }
             }
         }
 
@@ -94,7 +207,7 @@ class ImageOptimizer
 
     private function isExcludedFromDeferredLoading(SimpleHtmlDomInterface $img): bool
     {
-        return isset($this->excludedNodeIds[spl_object_id($img->getNode())]);
+        return isset($this->excludedNodeIds[$this->parser->getNodeKey($img)]);
     }
 
     private function addDimensions(SimpleHtmlDomInterface $img): void
