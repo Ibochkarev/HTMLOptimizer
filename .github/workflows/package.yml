@@ -37,7 +37,7 @@ jobs:
           --health-retries=30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -51,7 +51,7 @@ jobs:
       - id: version
         run: php _build/ci/version.php >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/modx-${{ env.MODX_VERSION }}.zip
           key: modx-${{ env.MODX_VERSION }}
@@ -77,7 +77,7 @@ jobs:
           cp "${{ env.MODX_ROOT }}/core/packages/${{ steps.version.outputs.signature }}.transport.zip" "_packages/"
           test -f "_packages/${{ steps.version.outputs.signature }}.transport.zip"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: package
           path: _packages/*.transport.zip
